@@ -63,9 +63,10 @@ GitHub `haebollag/haebollag-work` → Azure Static Web Apps `haebollag-work` →
 - 스크린샷: `preview/live_work_mobile.png` (390×844), `preview/live_work_desktop.png` (1280×800)
 - 도메인별 재배치(2026-12-25 20:24): 커밋 `7543706` · Actions `51777415876` 성공 · 로컬 390 PASS / 0 FAIL · 라이브 42 PASS / 0 FAIL · 스크린샷 `preview/live_work_grouped_mobile.png` (390×844), `preview/live_work_grouped_desktop.png` (1280×800)
 - 진안 달력 라이브 연결(2026-12-25 21:55): 커밋 `5cc9893` · Actions `51788233656` 성공 · `calendar.jin-an.kr` 200 확인 · 로컬 391 PASS / 0 FAIL · 라이브 42 PASS / 0 FAIL · 라이브 카드 `a.card[href="https://calendar.jin-an.kr"]`, 준비 중 배지 없음 · 스크린샷 `preview/live_work_calendar_live.png` (390×844), `preview/live_work_calendar_live_desktop.png` (1280×800)
+- 진안 구인·지원(apply)·진안 현안 추적(issue) 라이브 연결(2026-12-26 04:38): 커밋 `1507bd2` · Actions `51837745112` 성공 · `apply.jin-an.kr`·`issue.jin-an.kr` 200 확인 · 로컬 393 PASS / 0 FAIL · 라이브 42 PASS / 0 FAIL · 라이브 카드 `a.card[href="https://apply.jin-an.kr"]`·`a.card[href="https://issue.jin-an.kr"]`, 준비 중 배지 없음(준비 중은 진안 포털 1개만) · 스크린샷 `preview/live_work_apply_issue_live.png` (390×844), `preview/live_work_apply_issue_live_desktop.png` (1280×800) · monday.com `해볼락 사무국` 보드 ID 2943672236·2943792407 완료 처리(할 일 13→11, 완료함 17) · `preview/monday-apply-issue-completed.png`
 
 ## 로컬 검증 결과
-- `test/run.log` → 390 PASS / 0 FAIL
+- `test/run.log` → 393 PASS / 0 FAIL
 
 ## 배포 절차 요약
 1. GitHub `haebollag/haebollag-work`(public) 생성 → pickle GitHub App에 이 저장소 1개만 추가 → 초기 커밋 푸시
