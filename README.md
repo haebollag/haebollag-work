@@ -62,6 +62,7 @@ GitHub `haebollag/haebollag-work` → Azure Static Web Apps `haebollag-work` →
 - 라이브 검증: `test/verify_live.py` → 33/33 PASS (헤더·CSP·sha256 일치·manifest·아이콘·SW 제어·390/1280 가로 넘침 0·콘솔 오류 0)
 - 스크린샷: `preview/live_work_mobile.png` (390×844), `preview/live_work_desktop.png` (1280×800)
 - 도메인별 재배치(2026-12-25 20:24): 커밋 `7543706` · Actions `51777415876` 성공 · 로컬 390 PASS / 0 FAIL · 라이브 42 PASS / 0 FAIL · 스크린샷 `preview/live_work_grouped_mobile.png` (390×844), `preview/live_work_grouped_desktop.png` (1280×800)
+- 진안 달력 라이브 연결(2026-12-25 21:55): 커밋 `5cc9893` · Actions `51788233656` 성공 · `calendar.jin-an.kr` 200 확인 · 로컬 391 PASS / 0 FAIL · 라이브 42 PASS / 0 FAIL · 라이브 카드 `a.card[href="https://calendar.jin-an.kr"]`, 준비 중 배지 없음 · 스크린샷 `preview/live_work_calendar_live.png` (390×844), `preview/live_work_calendar_live_desktop.png` (1280×800)
 
 ## 로컬 검증 결과
 - `test/run.log` → 390 PASS / 0 FAIL
