@@ -246,7 +246,7 @@ for ic in ['/icon-192.png', '/icon-512.png', '/icon-maskable-512.png', '/apple-t
     st, hdr, raw = fetch(ic)
     t.ok(st == 200 and hdr.get('Content-Type', '').startswith('image/png') and raw[:8] == b'\x89PNG\r\n\x1a\n' and len(raw) > 500, f'아이콘 200 PNG: {ic}')
 st, hdr, raw = fetch('/sw.js')
-t.ok(st == 200 and b'haebollag-work-v2' in raw, 'sw.js 200 · 캐시 v2')
+t.ok(st == 200 and b'haebollag-work-v3' in raw, 'sw.js 200 · 캐시 v3')
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(headless=True)
@@ -281,7 +281,7 @@ with sync_playwright() as pw:
     t.ok(ov['docOver'] <= 0 and not ov['bad'], f"390 라이트 가로 넘침 0px (docOver={ov['docOver']}, bad={ov['bad'][:3]})")
     bg = page.evaluate("getComputedStyle(document.body).backgroundColor")
     t.ok(bg == 'rgb(246, 239, 226)', f'라이트 배경색 (실제 {bg})')
-    t.ok(page.locator('#installBtn').is_hidden(), 'beforeinstallprompt 전: 설치 버튼 숨김')
+    t.ok(page.locator('#installBtn').is_visible(), 'beforeinstallprompt 전에도: 설치 버튼 노출(안내 폴백)')
     # 그룹 2개가 세로로 분리돼 보임 (그룹2 헤더가 그룹1 마지막 카드 아래)
     g_tops = page.evaluate("() => [...document.querySelectorAll('#app .group')].map(g => g.getBoundingClientRect().top)")
     t.ok(g_tops[0] < g_tops[1], '두 도메인 그룹이 세로 순서로 표시')
