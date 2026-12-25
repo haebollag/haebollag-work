@@ -1,8 +1,9 @@
 /* 해볼락 업무 포털 서비스워커 — 네트워크 우선(network-first), 오프라인일 때만 캐시 사용.
  * 같은 출처(same-origin) GET만 다룬다. 외부 링크는 건드리지 않는다.
  * apps.json을 고치면 네트워크 우선이라 다음 방문에 바로 반영된다. */
-const CACHE = 'haebollag-work-v8';
+const CACHE = 'haebollag-work-v9';
 const SHELL = ['/', '/index.html', '/apps.json', '/manifest.json', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png', '/apple-touch-icon.png', '/favicon-32.png',
+  '/assets/logo-work.webp',
   '/assets/paper-homepage.webp', '/assets/paper-approval.webp', '/assets/paper-stock.webp', '/assets/paper-monday-memo.webp',
   '/assets/paper-monday.webp', '/assets/paper-drive.webp', '/assets/paper-finance.webp', '/assets/paper-hr.webp',
   '/assets/clay-portal.webp', '/assets/clay-bus.webp', '/assets/clay-calendar.webp', '/assets/clay-apply.webp', '/assets/clay-issue.webp', '/assets/clay-pay.webp'];

@@ -91,9 +91,28 @@ for path, fn in [('/', 'index.html'), ('/index.html', 'index.html'), ('/apps.jso
 for ic in ['/icon-192.png', '/icon-512.png', '/icon-maskable-512.png', '/apple-touch-icon.png', '/favicon-32.png']:
     st, h, b = get(ic)
     t.ok(st == 200 and b[:8] == b'\x89PNG\r\n\x1a\n', f'{ic} 200 PNG')
+# PWA 아이콘 실제 치수·maskable 12%+ 여백·원형 세이프 존 (새 사진 아이콘)
+from io import BytesIO
+from PIL import Image
+import numpy as np
+for fn, sz, opaque in [('icon-192.png', 192, False), ('icon-512.png', 512, False), ('icon-maskable-512.png', 512, True), ('apple-touch-icon.png', 180, True), ('favicon-32.png', 32, False)]:
+    st, h, b = get('/' + fn)
+    ic = Image.open(BytesIO(b))
+    t.ok(ic.size == (sz, sz) and ic.format == 'PNG', f'라이브 {fn} {sz}×{sz} PNG ({ic.size})')
+    if opaque:
+        t.ok(ic.convert('RGBA').getpixel((0, 0))[3] == 255, f'라이브 {fn} 불투명 풀블리드')
+    else:
+        t.ok(ic.convert('RGBA').getpixel((0, 0))[3] == 0, f'라이브 {fn} 라운드 모서리')
+mk = Image.open(BytesIO(get('/icon-maskable-512.png')[2])).convert('RGB')
+t.ok(all(max(abs(mk.getpixel(xy)[k] - c) for k, c in enumerate((246, 239, 226))) <= 2
+         for xy in [(8, 256), (256, 8), (503, 256), (256, 503)]), '라이브 maskable 사방 12%+ 여백 #F6EFE2')
+ma = np.asarray(mk).astype(int); yy, xx = np.mgrid[0:512, 0:512]
+devm = np.abs(ma - np.array((246, 239, 226))).max(axis=2)
+rrm = np.sqrt((xx - 255.5) ** 2 + (yy - 255.5) ** 2)
+t.ok(float(rrm[devm > 40].max()) <= 512 * 0.40, f'라이브 maskable 원형 세이프 존 안 ({float(rrm[devm > 40].max()):.1f})')
 
-# 종이 크래프트 8종 · 클레이 6종 에셋: 무손실 일치 + webp MIME + 캐시 헤더
-LIVE_IMGS = ['/assets/paper-homepage.webp', '/assets/paper-approval.webp', '/assets/paper-stock.webp', '/assets/paper-monday-memo.webp',
+# 종이 크래프트 8종 · 클레이 6종 · 로고 에셋: 무손실 일치 + webp MIME + 캐시 헤더
+LIVE_IMGS = ['/assets/logo-work.webp', '/assets/paper-homepage.webp', '/assets/paper-approval.webp', '/assets/paper-stock.webp', '/assets/paper-monday-memo.webp',
              '/assets/paper-monday.webp', '/assets/paper-drive.webp', '/assets/paper-finance.webp', '/assets/paper-hr.webp',
              '/assets/clay-portal.webp', '/assets/clay-bus.webp', '/assets/clay-calendar.webp', '/assets/clay-apply.webp', '/assets/clay-issue.webp', '/assets/clay-pay.webp']
 for p in LIVE_IMGS:
@@ -103,6 +122,13 @@ for p in LIVE_IMGS:
     t.ok(st == 200 and b == local and b[:4] == b'RIFF', f'라이브 {p} 200 · 로컬과 바이트 일치 ({len(b)}B)')
     t.ok(hl.get('content-type', '').startswith('image/webp'), f'라이브 {p} content-type {hl.get("content-type")}')
     t.ok('max-age' in hl.get('cache-control', ''), f'라이브 {p} cache-control {hl.get("cache-control")}')
+
+cp_im = Image.open(BytesIO(get('/assets/clay-portal.webp')[2])).convert('RGB')
+cc_im = Image.open(BytesIO(get('/assets/clay-calendar.webp')[2])).convert('RGB')
+cp_diff = float(np.abs(np.asarray(cp_im).astype(int) - np.asarray(cc_im).astype(int)).mean())
+t.ok(cp_diff > 25, f'라이브 진안 포털 카드 ≠ 진안 달력 아이콘 (평균 차 {cp_diff:.1f})')
+wmdev = int(np.abs(np.asarray(cp_im).astype(int)[226:256, 230:256] - np.array((246, 242, 230))).max())
+t.ok(wmdev <= 5, f'라이브 진안 포털 카드 워터마크 자리 잔여 0 (최대 편차 {wmdev})')
 
 st, h, b = get('/apps.json')
 apps = json.loads(b)
@@ -136,6 +162,17 @@ with sync_playwright() as pw:
     page.goto(URL + '/', wait_until='domcontentloaded')
     page.wait_for_function("(n) => document.querySelectorAll('#app .card').length === n", arg=TOTAL_CARDS, timeout=15000)
     t.ok(page.inner_text('h1') == '해볼락 업무 포털', '라이브 h1')
+    # 헤더 로고 타일 — logo-work.webp
+    lg = page.locator('.logo img')
+    t.ok(lg.count() == 1 and lg.get_attribute('src') == '/assets/logo-work.webp', '라이브 헤더 로고 img logo-work.webp')
+    t.ok(page.locator('.logo svg').count() == 0, '라이브 헤더 기존 SVG 로고 제거')
+    t.ok(lg.is_visible(), '라이브 헤더 로고 보임')
+    lgst = lg.evaluate('e => [e.naturalWidth, e.naturalHeight, e.complete]')
+    t.ok(lgst == [256, 256, True], f'라이브 헤더 로고 로드 256×256 ({lgst})')
+    lgb = page.locator('.logo').bounding_box()
+    t.ok(lgb and abs(lgb['width'] - 46) <= 0.5 and abs(lgb['height'] - 46) <= 0.5, f'라이브 390 헤더 로고 타일 46×46 ({lgb})')
+    t.ok(page.locator('.logo').evaluate("e => getComputedStyle(e).borderRadius") == '15px' and page.locator('.logo').evaluate("e => getComputedStyle(e).overflow") == 'hidden', '라이브 390 헤더 로고 라운드 15px·overflow hidden')
+    t.ok(lg.evaluate('e => getComputedStyle(e).objectFit') == 'cover', '라이브 헤더 로고 object-fit cover')
     t.ok(page.locator('#app .card').count() == TOTAL_CARDS and page.locator('#app a.card').count() == TOTAL_LINKS, f'라이브 카드 {TOTAL_CARDS}개(링크 {TOTAL_LINKS}·준비중 {TOTAL_CARDS - TOTAL_LINKS})')
     t.ok(page.locator('#app .card.soon').count() == TOTAL_SOON and page.locator('#app .badge').count() == TOTAL_SOON, f'라이브 준비 중 카드·배지 {TOTAL_SOON}개 (soon={page.locator("#app .card.soon").count()}, badge={page.locator("#app .badge").count()})')
     soon_names = page.evaluate("() => [...document.querySelectorAll('#app .card.soon h3')].map(h => h.textContent)")
@@ -175,6 +212,7 @@ with sync_playwright() as pw:
     t.ok(all(i['op'] == 1 for i in imgs if i['name'] not in ('재무', '인사')), '라이브 링크 카드 이미지 opacity 1')
     page.wait_for_timeout(200)
     page.screenshot(path=os.path.join(PREVIEW, 'live_work_papercraft_mobile.png'))
+    page.screenshot(path=os.path.join(PREVIEW, 'live_work_new_logo_mobile.png'))
     # SW
     page.evaluate("() => navigator.serviceWorker.ready")
     page.reload(wait_until='load')
@@ -206,6 +244,11 @@ with sync_playwright() as pw:
     t.ok(cols == [5, 5], f'라이브 1280 하위 앱 그리드 5열 (실제 {cols})')
     page.wait_for_timeout(300)
     page.screenshot(path=os.path.join(PREVIEW, 'live_work_grouped_desktop.png'))
+    dlgb = page.locator('.logo').bounding_box()
+    t.ok(dlgb and abs(dlgb['width'] - 52) <= 0.5 and abs(dlgb['height'] - 52) <= 0.5, f'라이브 1280 헤더 로고 52×52 ({dlgb})')
+    t.ok(page.locator('.logo').evaluate("e => getComputedStyle(e).borderRadius") == '17px', '라이브 1280 헤더 로고 라운드 17px')
+    t.ok(page.locator('.logo img').evaluate('e => [e.naturalWidth, e.complete]') == [256, True], '라이브 1280 헤더 로고 로드')
+    page.screenshot(path=os.path.join(PREVIEW, 'live_work_new_logo_desktop.png'))
     dimgs = page.evaluate("() => [...document.querySelectorAll('#app .icon img')].map(i => i.complete && i.naturalWidth === 256)")
     t.ok(len(dimgs) == TOTAL_CARDS and all(dimgs), f'라이브 1280 이미지 아이콘 {TOTAL_CARDS}개 로드')
     page.screenshot(path=os.path.join(PREVIEW, 'live_work_papercraft_desktop.png'), full_page=True)

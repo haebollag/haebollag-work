@@ -5,6 +5,7 @@
 카드 14개(링크 12 · 준비 중 2) 전부 표시(숨김 0), manifest/SW(네트워크 우선·오프라인), PWA 설치 버튼,
 apps.json 1줄 추가 확장성, 오류/재시도 상태."""
 import json, os, sys, threading, functools, time, urllib.request, re, hashlib
+import numpy as np
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from playwright.sync_api import sync_playwright
 
@@ -77,6 +78,9 @@ EXPECTED_LINKS = {'해볼락 홈페이지', '내부결재', '재고 관리', '�
 TOTAL_CARDS = 14   # (메인 2 + 하위 7+5, 그중 준비 중 2)
 TOTAL_LINKS = 12
 TOTAL_SOON = 2
+LOGO_IMG = '/assets/logo-work.webp'
+WORK_CREAM_RGB = (246, 239, 226)   # #f6efe2
+BUTTER_RGB = (246, 242, 230)       # #F6F2E6 (진안 포털 카드) 
 
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -294,8 +298,8 @@ for ic in ['/icon-192.png', '/icon-512.png', '/icon-maskable-512.png', '/apple-t
     st, hdr, raw = fetch(ic)
     t.ok(st == 200 and hdr.get('Content-Type', '').startswith('image/png') and raw[:8] == b'\x89PNG\r\n\x1a\n' and len(raw) > 500, f'아이콘 200 PNG: {ic}')
 st, hdr, raw = fetch('/sw.js')
-t.ok(st == 200 and b'haebollag-work-v8' in raw and b'haebollag-work-v7' not in raw, 'sw.js 200 · 캐시 v8')
-for p in PAPER_IMGS + CLAY_IMGS:
+t.ok(st == 200 and b'haebollag-work-v9' in raw and b'haebollag-work-v8' not in raw, 'sw.js 200 · 캐시 v9')
+for p in PAPER_IMGS + CLAY_IMGS + [LOGO_IMG]:
     t.ok(p in raw.decode('utf-8'), f'sw.js SHELL 캐시 목록에 {p}')
 
 # 종이 크래프트 8종 · 클레이 6종 에셋 파일 검사 (256×256 WebP, 깨짐 0)
@@ -315,6 +319,53 @@ t.ok("\"/assets/*\"" in open(os.path.join(ROOT, 'staticwebapp.config.json'), enc
 t.ok('webp' in ' '.join(sw_cfg['navigationFallback']['exclude']), 'config: navigationFallback exclude에 webp')
 t.ok(any(r['route'] == '/assets/*' and 'max-age' in r.get('headers', {}).get('cache-control', '') for r in sw_cfg['routes']), 'config: /assets/* 캐시 헤더')
 
+# ── 상단 로고(왼쪽 절반 종이 정리함) · 진안 포털 카드(오른쪽 절반 마이산 마을집) · PWA 아이콘 5종
+html_src = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
+t.ok('/assets/logo-work.webp' in html_src and 'class="logo"' in html_src, 'index.html: 헤더 로고 logo-work.webp')
+t.ok('<div class="logo" aria-hidden="true">\n      <img src="/assets/logo-work.webp"' in html_src, 'index.html: 헤더 로고 타일 img')
+t.ok('.logo svg' not in html_src and '<rect x="3" y="3" width="8" height="8"' not in html_src, 'index.html: 기존 2×2 SVG 로고 제거')
+t.ok('.logo img{display:block; width:100%; height:100%; object-fit:cover}' in html_src, 'index.html: 로고 img cover 스타일')
+t.ok('.logo img{filter:brightness(.92)}' in html_src, 'index.html: 다크 로고 brightness(.92)')
+
+st, hdr, raw = fetch(LOGO_IMG)
+lim = Image.open(BytesIO(raw)); la = np.asarray(lim.convert('RGB')).astype(int)
+t.ok(st == 200 and raw[:4] == b'RIFF' and raw[8:12] == b'WEBP' and lim.size == (256, 256) and len(raw) > 2000, f'로고 logo-work.webp 200 WebP 256×256 ({lim.size}, {len(raw)}B)')
+terra = float(((la[..., 0] > la[..., 1] + 30) & (la[..., 1] > la[..., 2] + 10)).mean())
+t.ok(terra > 0.10, f'로고 = 왼쪽 절반 종이 정리함(테라코타 {terra:.2f})')
+for xy in [(3, 3), (252, 3), (3, 252)]:
+    c = la[xy[1], xy[0]]
+    t.ok(max(abs(int(c[k]) - WORK_CREAM_RGB[k]) for k in range(3)) <= 5, f'로고 여백 = #F6EFE2 ({xy}, {c.tolist()})')
+t.ok(max(abs(int(la[128, 128][k]) - WORK_CREAM_RGB[k]) for k in range(3)) <= 20 and terra > 0.10, '로고 가운데 오브젝트(종이 크래프트 박스)')
+
+st, hdr, raw = fetch('/assets/clay-portal.webp')
+ca = np.asarray(Image.open(BytesIO(raw)).convert('RGB')).astype(int)
+cd = np.asarray(Image.open(BytesIO(fetch('/assets/clay-calendar.webp')[2])).convert('RGB')).astype(int)
+t.ok(st == 200 and raw[:4] == b'RIFF' and ca.shape[:2] == (256, 256), '진안 포털 카드 clay-portal.webp 200 WebP 256×256')
+t.ok(float(np.abs(ca - cd).mean()) > 25, f'진안 포털 카드 ≠ 진안 달력 아이콘 (평균 차 {float(np.abs(ca - cd).mean()):.1f})')
+cterra = float(((ca[..., 0] > ca[..., 1] + 30) & (ca[..., 1] > ca[..., 2] + 10)).mean())
+t.ok(int(ca[128, 128].sum()) < 350 and cterra < 0.06, f'진안 포털 카드 = 마이산 숲(중앙 진함·테라코타 {cterra:.3f})')
+wmdev = int(np.abs(ca[226:256, 230:256] - np.array(BUTTER_RGB)).max())
+t.ok(wmdev <= 5, f'진안 포털 카드 오른쪽 아래 워터마크 자리 잔여 0 (최대 편차 {wmdev})')
+
+for fn, sz, opaque in [('icon-192.png', 192, False), ('icon-512.png', 512, False), ('icon-maskable-512.png', 512, True), ('apple-touch-icon.png', 180, True), ('favicon-32.png', 32, False)]:
+    st, hdr, raw = fetch('/' + fn)
+    ic = Image.open(BytesIO(raw))
+    t.ok(st == 200 and ic.size == (sz, sz) and ic.format == 'PNG', f'PWA 아이콘 {fn} {sz}×{sz} PNG ({ic.size})')
+    ia = ic.convert('RGBA')
+    if opaque:
+        t.ok(ia.getpixel((0, 0))[3] == 255 and ia.getpixel((sz - 1, sz - 1))[3] == 255, f'{fn} 불투명 풀블리드')
+    else:
+        t.ok(ia.getpixel((0, 0))[3] == 0 and ia.getpixel((sz // 2, sz // 2))[3] == 255, f'{fn} 라운드(모서리 투명·가운데 불투명)')
+    top = ic.convert('RGB').getpixel((sz // 2, max(1, sz // 40)))
+    t.ok(max(abs(top[k] - WORK_CREAM_RGB[k]) for k in range(3)) <= 8, f'{fn} 위 여백 #F6EFE2 ({top})')
+mk = Image.open(BytesIO(fetch('/icon-maskable-512.png')[2])).convert('RGB')
+t.ok(all(max(abs(mk.getpixel(xy)[k] - WORK_CREAM_RGB[k]) for k in range(3)) <= 2
+         for xy in [(8, 256), (256, 8), (503, 256), (256, 503), (60, 256), (256, 60)]), 'maskable 사방 12%+ 여백 = #F6EFE2')
+ma = np.asarray(mk).astype(int); yy, xx = np.mgrid[0:512, 0:512]
+devm = np.abs(ma - np.array(WORK_CREAM_RGB)).max(axis=2)
+rrm = np.sqrt((xx - 255.5) ** 2 + (yy - 255.5) ** 2)
+t.ok(float(rrm[devm > 40].max()) <= 512 * 0.40, f'maskable 내용 원형 세이프 존 안 ({float(rrm[devm > 40].max()):.1f} of 512, safe 204.8)')
+
 # apps.json의 img 값 14개가 모두 EXPECTED_IMGS와 일치
 _app_objs = [g['main'] for g in apps_json['groups']] + [a for g in apps_json['groups'] for a in g['apps']]
 t.ok(all(a.get('img') == EXPECTED_IMGS[a['name']] for a in _app_objs), 'apps.json: 카드 14개 img 필드 일치')
@@ -333,6 +384,22 @@ with sync_playwright() as pw:
     t.ok(page.title() == '해볼락 업무 포털', 'title: 해볼락 업무 포털')
     t.ok(page.inner_text('h1') == '해볼락 업무 포털', 'h1: 해볼락 업무 포털')
     t.ok(page.inner_text('.hero .sub') == '지역청년문화 사회적협동조합 · 팀원 바로가기', '서브텍스트 일치')
+
+    # 헤더 로고 타일 — logo-work.webp 라운드 쿠션 타일
+    lg = page.locator('.logo img')
+    t.ok(lg.count() == 1 and lg.get_attribute('src') == '/assets/logo-work.webp', '헤더 로고 img logo-work.webp')
+    t.ok(page.locator('.logo svg').count() == 0, '헤더 기존 2×2 SVG 로고 제거')
+    t.ok(lg.is_visible() and page.locator('.logo').is_visible(), '헤더 로고 보임')
+    lgst = lg.evaluate('e => [e.naturalWidth, e.naturalHeight, e.complete]')
+    t.ok(lgst == [256, 256, True], f'헤더 로고 로드 256×256 ({lgst})')
+    lgb = page.locator('.logo').bounding_box()
+    t.ok(lgb and abs(lgb['width'] - 46) <= 0.5 and abs(lgb['height'] - 46) <= 0.5, f'헤더 로고 타일 46×46 ({lgb})')
+    lcs = page.locator('.logo').evaluate("e => { const s = getComputedStyle(e); return [s.borderRadius, s.overflow, s.backgroundImage]; }")
+    t.ok(lcs[0] == '15px' and lcs[1] == 'hidden' and lcs[2] == 'none', f'헤더 로고 타일 라운드 15px·overflow hidden·그라데이션 없음 ({lcs})')
+    t.ok(lg.evaluate('e => getComputedStyle(e).objectFit') == 'cover', '헤더 로고 object-fit cover')
+    t.ok(lg.evaluate('e => Math.round(e.getBoundingClientRect().width)') == 46, '헤더 로고 이미지가 타일 꽉 채움(46px)')
+    t.ok(lg.evaluate('e => getComputedStyle(e).filter') == 'none', '라이트 모드 로고 필터 없음')
+    t.ok(lgb and lgb['y'] >= 0 and lgb['y'] + lgb['height'] <= 844, '헤더 로고가 화면 안에 위치')
     t.ok(page.locator('input, select, [type=search]').count() == 0, '검색/필터 입력 없음')
     t.ok(page.inner_text('.foot .hint') == '새 앱 추가·수정은 사무국장님께 요청', '하단 안내 문구 일치')
     t.ok(page.get_attribute('link[rel=manifest]', 'href') == '/manifest.json', 'manifest link')
@@ -375,6 +442,7 @@ with sync_playwright() as pw:
     t.ok(any('haebollag-work' in k for k in cinfo['keys']), 'SW 캐시 이름 haebollag-work')
     t.ok('/index.html' in cinfo['ks'] and '/apps.json' in cinfo['ks'], 'SW 캐시에 index.html·apps.json')
     t.ok(all(p in cinfo['ks'] for p in PAPER_IMGS + CLAY_IMGS), 'SW 캐시에 종이 크래프트 8 + 클레이 6 에셋')
+    t.ok(LOGO_IMG in cinfo['ks'], 'SW 캐시에 헤더 로고 logo-work.webp')
     t.ok(not any(k.startswith('http') for k in cinfo['ks']), 'SW 캐시는 same-origin만')
 
     # ── S1c. 오프라인 재방문: 캐시로 렌더
@@ -385,6 +453,7 @@ with sync_playwright() as pw:
     t.ok(page.locator('#app .card').count() == TOTAL_CARDS, f'오프라인에서도 카드 {TOTAL_CARDS}개 렌더(캐시)')
     off_imgs = page.evaluate("() => [...document.querySelectorAll('#app .icon img')].map(i => i.complete && i.naturalWidth > 0)")
     t.ok(len(off_imgs) == TOTAL_CARDS and all(off_imgs), f'오프라인에서도 이미지 아이콘 {TOTAL_CARDS}개 로드(캐시)')
+    t.ok(page.locator('.logo img').evaluate('e => e.complete && e.naturalWidth === 256'), '오프라인에서도 헤더 로고 로드(캐시)')
     ctx.set_offline(False)
 
     # ── S1d. PWA 설치 버튼
@@ -419,6 +488,7 @@ with sync_playwright() as pw:
     t.ok(bg == 'rgb(28, 23, 18)', f'다크 배경색 (실제 {bg})')
     ink = page.evaluate("getComputedStyle(document.querySelector('h1')).color")
     t.ok(ink == 'rgb(242, 232, 217)', f'다크 글자색 (실제 {ink})')
+    t.ok('brightness(0.92)' in page.locator('.logo img').evaluate('e => getComputedStyle(e).filter'), f"다크 로고 brightness(.92) ({page.locator('.logo img').evaluate('e => getComputedStyle(e).filter')})")
     t.ok(page.locator('#app .card').count() == TOTAL_CARDS, f'다크: 카드 {TOTAL_CARDS}개')
     dark_data = cards_data(page)
     check_group_data(dark_data, '390 다크', light=False)
@@ -435,6 +505,11 @@ with sync_playwright() as pw:
     t.ok(ov['docOver'] <= 0 and not ov['bad'], f"1280 가로 넘침 0px (docOver={ov['docOver']}, bad={ov['bad'][:3]})")
     desk_data = cards_data(page)
     check_group_data(desk_data, '1280')
+    dlb = page.locator('.logo').bounding_box()
+    t.ok(dlb and abs(dlb['width'] - 52) <= 0.5 and abs(dlb['height'] - 52) <= 0.5, f'1280 헤더 로고 52×52 ({dlb})')
+    t.ok(page.locator('.logo').evaluate('e => getComputedStyle(e).borderRadius') == '17px', '1280 헤더 로고 라운드 17px')
+    t.ok(page.locator('.logo img').evaluate('e => [e.naturalWidth, e.complete]') == [256, True], '1280 헤더 로고 로드 256px')
+    t.ok(page.locator('.logo img').evaluate('e => Math.round(e.getBoundingClientRect().width)') == 52, '1280 헤더 로고 이미지 52px')
     t.ok(all(g['subs']['gridCols'] == 5 for g in desk_data), f'1280 하위 앱 그리드 5열 (실제 {[g["subs"]["gridCols"] for g in desk_data]})')
     wrap_w = page.evaluate("document.querySelector('.wrap').getBoundingClientRect().width")
     t.ok(wrap_w <= 980, f'1280 본문 최대 폭 980px (실제 {wrap_w})')

@@ -44,9 +44,9 @@ body{
 
 /* 상단 타이틀 */
 .hero{display:flex; align-items:center; gap:13px; margin:2px 2px 20px}
-.logo{width:46px; height:46px; border-radius:15px; flex:none; display:grid; place-items:center;
-  background:linear-gradient(145deg,var(--accent-2),var(--accent)); box-shadow:0 6px 16px rgba(140,67,32,.28)}
-.logo svg{display:block}
+.logo{width:46px; height:46px; border-radius:15px; flex:none; overflow:hidden; display:block;
+  background:var(--surface2); box-shadow:0 2px 8px rgba(96,63,28,.18), 0 0 0 1px rgba(96,63,28,.07)}
+.logo img{display:block; width:100%; height:100%; object-fit:cover}
 .hero h1{margin:0; font-size:22px; font-weight:800; letter-spacing:-.025em; line-height:1.2}
 .hero .sub{margin:4px 0 0; font-size:12.5px; font-weight:500; color:var(--muted); letter-spacing:-.005em}
 @media (min-width:640px){
@@ -168,6 +168,8 @@ a.card:hover .arrow{opacity:1; color:var(--accent); background:var(--chip); tran
   .tint-violet{background:#332b47; color:#c3b3ee}
   .icon.has-img{box-shadow:0 2px 8px rgba(0,0,0,.42), 0 0 0 1px rgba(255,255,255,.08)}
   .icon.has-img img{filter:brightness(.93)}
+  .logo{box-shadow:0 2px 8px rgba(0,0,0,.42), 0 0 0 1px rgba(255,255,255,.08)}
+  .logo img{filter:brightness(.92)}
   .card.soon .icon.has-img img{opacity:.66; filter:saturate(.8) brightness(.9)}
 }
 @media (prefers-reduced-motion: reduce){
@@ -202,12 +204,7 @@ a.card:hover .arrow{opacity:1; color:var(--accent); background:var(--chip); tran
 <div class="wrap">
   <header class="hero">
     <div class="logo" aria-hidden="true">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-        <rect x="3" y="3" width="8" height="8" rx="2.2" fill="#fff6ea"/>
-        <rect x="13" y="3" width="8" height="8" rx="2.2" fill="#fff6ea" opacity=".72"/>
-        <rect x="3" y="13" width="8" height="8" rx="2.2" fill="#fff6ea" opacity=".72"/>
-        <rect x="13" y="13" width="8" height="8" rx="2.2" fill="#fff6ea"/>
-      </svg>
+      <img src="/assets/logo-work.webp" alt="" width="256" height="256" decoding="async">
     </div>
     <div>
       <h1>해볼락 업무 포털</h1>
