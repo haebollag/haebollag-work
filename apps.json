@@ -17,7 +17,7 @@
       "id": "jin-an",
       "title": "jin-an.kr",
       "subtitle": "진안 주민용 로컬 앱",
-      "main": { "name": "진안 포털", "desc": "jin-an.kr · 진안 주민용 웹앱 통합 허브", "icon": "🏘️", "tint": "teal", "status": "soon" },
+      "main": { "name": "진안 포털", "desc": "jin-an.kr · 진안 주민용 웹앱 통합 허브", "url": "https://jin-an.kr", "icon": "🏘️", "tint": "teal" },
       "apps": [
         { "name": "진안 버스", "desc": "진안군 버스 시간표", "url": "https://bus.jin-an.kr", "icon": "🚌", "tint": "teal" },
         { "name": "빠망아 도와줘!", "desc": "빠망카드 가맹점 찾기 · 466곳", "url": "https://pay.jin-an.kr", "icon": "💳", "tint": "rose" },

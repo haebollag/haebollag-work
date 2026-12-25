@@ -10,7 +10,8 @@ os.makedirs(PREVIEW, exist_ok=True)
 URL = 'https://work.haebollag.com'
 HOST = 'work.haebollag.com'
 TOTAL_CARDS = 12
-TOTAL_LINKS = 11
+TOTAL_LINKS = 12
+TOTAL_SOON = 0
 
 class T:
     def __init__(self):
@@ -120,6 +121,9 @@ with sync_playwright() as pw:
     page.wait_for_function("(n) => document.querySelectorAll('#app .card').length === n", arg=TOTAL_CARDS, timeout=15000)
     t.ok(page.inner_text('h1') == '해볼락 업무 포털', '라이브 h1')
     t.ok(page.locator('#app .card').count() == TOTAL_CARDS and page.locator('#app a.card').count() == TOTAL_LINKS, f'라이브 카드 {TOTAL_CARDS}개(링크 {TOTAL_LINKS}·준비중 {TOTAL_CARDS - TOTAL_LINKS})')
+    t.ok(page.locator('#app .card.soon').count() == TOTAL_SOON and page.locator('#app .badge').count() == 0, f'라이브 준비 중 카드·배지 {TOTAL_SOON}개 (soon={page.locator("#app .card.soon").count()}, badge={page.locator("#app .badge").count()})')
+    t.ok(page.locator('#app .card.main[href="https://jin-an.kr"]').count() == 1, '라이브 진안 포털 메인 카드 → https://jin-an.kr 링크')
+    t.ok(page.locator('#app .card.main.soon').count() == 0, '라이브 진안 포털 메인 카드 준비 중 아님')
     t.ok(page.locator('#app .group').count() == 2, '라이브 도메인 그룹 2개')
     titles = page.evaluate("() => [...document.querySelectorAll('#app .group-head h2')].map(h => h.textContent)")
     subtitles = page.evaluate("() => [...document.querySelectorAll('#app .group-head .group-sub')].map(h => h.textContent)")
@@ -159,6 +163,8 @@ with sync_playwright() as pw:
     t.ok(cols == [5, 5], f'라이브 1280 하위 앱 그리드 5열 (실제 {cols})')
     page.wait_for_timeout(300)
     page.screenshot(path=os.path.join(PREVIEW, 'live_work_grouped_desktop.png'))
+    t.ok(page.locator('#app .card.soon').count() == TOTAL_SOON, f'라이브 1280 준비 중 카드 {TOTAL_SOON}개')
+    page.screenshot(path=os.path.join(PREVIEW, 'live_work_all_live.png'), full_page=True)
     ctx.close()
     browser.close()
 
