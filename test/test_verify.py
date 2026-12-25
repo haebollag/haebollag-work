@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """해볼락 업무 포털 로컬 검증 — 로컬 HTTP 서버 + Playwright.
 검증: 390×844 라이트/다크, 1280×800, 가로 넘침 0px, 콘솔/페이지 오류 0,
-링크 URL 정확성, manifest/SW(네트워크 우선·오프라인), PWA 설치 버튼,
+도메인 2그룹(haebollag.com · jin-an.kr) 메인 카드 → 하위 앱 위계·순서·링크 URL 정확성,
+카드 12개 전부 표시(숨김 0), manifest/SW(네트워크 우선·오프라인), PWA 설치 버튼,
 apps.json 1줄 추가 확장성, 오류/재시도 상태."""
 import json, os, sys, threading, functools, time, urllib.request, re, hashlib
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
@@ -13,31 +14,43 @@ os.makedirs(PREVIEW, exist_ok=True)
 PORT = 8198
 BASE = f'http://127.0.0.1:{PORT}'
 
+# 도메인 2그룹: (id, 도메인 제목, 부제, 메인 카드, 하위 앱 순서)
 EXPECTED_GROUPS = [
-    ('사내 업무 도구', ['내부결재', '재고 관리', '먼데이 메모장', 'monday.com', 'Google 공유 드라이브']),
-    ('외부 · 로컬 서비스', ['해볼락 홈페이지', '진안 버스']),
-    ('곧 추가 예정', ['진안 달력', '진안 구인·지원']),
+    ('haebollag', 'haebollag.com', '해볼락 사내·홈페이지', '해볼락 홈페이지',
+     ['내부결재', '재고 관리', '먼데이 메모장', 'monday.com', 'Google 공유 드라이브']),
+    ('jin-an', 'jin-an.kr', '진안 주민용 로컬 앱', '진안 포털',
+     ['진안 버스', '빠망아 도와줘!', '진안 달력', '진안 구인·지원', '진안 현안 추적']),
 ]
 EXPECTED_URLS = {
-    '먼데이 메모장': 'https://monday.haebollag.com',
-    '재고 관리': 'https://stock.haebollag.com',
+    '해볼락 홈페이지': 'https://www.haebollag.com',
     '내부결재': 'https://approval.haebollag.com',
+    '재고 관리': 'https://stock.haebollag.com',
+    '먼데이 메모장': 'https://monday.haebollag.com',
     'monday.com': 'https://haebollags-team.monday.com',
     'Google 공유 드라이브': 'https://drive.google.com/drive/folders/0ADX3LjeiH5zqUk9PVA',
-    '해볼락 홈페이지': 'https://www.haebollag.com',
     '진안 버스': 'https://bus.jin-an.kr',
+    '빠망아 도와줘!': 'https://pay.jin-an.kr',
 }
 EXPECTED_DESCS = {
-    '먼데이 메모장': '내 작업 메모장 · PWA',
-    '재고 관리': '완제품·원자재·위탁·월말정산 · PWA',
+    '해볼락 홈페이지': '조합 소개 · 로컬 앱',
     '내부결재': '전자결재',
+    '재고 관리': '완제품·원자재·위탁·월말정산 · PWA',
+    '먼데이 메모장': '내 작업 메모장 · PWA',
     'monday.com': '전체 보드·일정',
     'Google 공유 드라이브': 'Haebollag 공유 드라이브',
-    '해볼락 홈페이지': '조합 소개 · 로컬 앱',
+    '진안 포털': 'jin-an.kr · 진안 주민용 웹앱 통합 허브',
     '진안 버스': '진안군 버스 시간표',
-    '진안 달력': 'calendar.jin-an.kr',
+    '빠망아 도와줘!': '빠망카드 가맹점 찾기 · 466곳',
+    '진안 달력': 'calendar.jin-an.kr · 진안 행사·교육·주민참여',
     '진안 구인·지원': 'apply.jin-an.kr · 구인공고와 지원사업 마감을 한곳에서',
+    '진안 현안 추적': 'issue.jin-an.kr · 지역 대형 현안 타임라인',
 }
+EXPECTED_SOON = {'진안 포털', '진안 달력', '진안 구인·지원', '진안 현안 추적'}
+EXPECTED_LINKS = {'해볼락 홈페이지', '내부결재', '재고 관리', '먼데이 메모장', 'monday.com',
+                  'Google 공유 드라이브', '진안 버스', '빠망아 도와줘!'}
+TOTAL_CARDS = 12   # (메인 2 + 하위 5+5)
+TOTAL_LINKS = 8
+TOTAL_SOON = 4
 
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -64,7 +77,7 @@ def attach(page):
     page.on('console', lambda m: console_errors.append(m.text) if m.type == 'error' else None)
     page.on('pageerror', lambda e: page_errors.append(str(e)))
 
-def wait_cards(page, n=9):
+def wait_cards(page, n=TOTAL_CARDS):
     page.wait_for_function("(n) => document.querySelectorAll('#app .card').length === n", arg=n, timeout=10000)
 
 def fetch(path):
@@ -83,25 +96,90 @@ def overflow(page):
     }""")
 
 def cards_data(page):
-    return page.evaluate("""() => [...document.querySelectorAll('#app .group')].map(g => ({
-        title: g.querySelector('h2').textContent,
-        count: g.querySelector('.count').textContent,
-        soon: g.classList.contains('is-soon'),
-        cards: [...g.querySelectorAll('.card')].map(c => ({
-            tag: c.tagName,
-            name: c.querySelector('h3').textContent,
-            desc: c.querySelector('p') ? c.querySelector('p').textContent.replace(/\u00a0/g, ' ') : '',
-            href: c.getAttribute('href'),
-            target: c.getAttribute('target'),
-            rel: c.getAttribute('rel'),
-            soon: c.classList.contains('soon'),
-            badge: c.querySelector('.badge') ? c.querySelector('.badge').textContent : null,
-            disabled: c.getAttribute('aria-disabled'),
-            arrow: !!c.querySelector('.arrow'),
-            icon: c.querySelector('.icon') ? c.querySelector('.icon').textContent : '',
-            tint: c.querySelector('.icon') ? c.querySelector('.icon').className : '',
-        }))
-    }))""")
+    return page.evaluate("""() => {
+        return Array.prototype.slice.call(document.querySelectorAll('#app .group')).map(function(g) {
+            var subs = g.querySelector('.subs');
+            var mainEl = g.querySelector('.card.main');
+            var cards = Array.prototype.slice.call(g.querySelectorAll('.card')).map(function(c) {
+                var r = c.getBoundingClientRect();
+                var cs = getComputedStyle(c);
+                return {
+                    tag: c.tagName,
+                    main: c.classList.contains('main'),
+                    name: c.querySelector('h3').textContent,
+                    desc: c.querySelector('p') ? c.querySelector('p').textContent.replace(/\\u00a0/g, ' ') : '',
+                    href: c.getAttribute('href'),
+                    target: c.getAttribute('target'),
+                    rel: c.getAttribute('rel'),
+                    soon: c.classList.contains('soon'),
+                    badge: c.querySelector('.badge') ? c.querySelector('.badge').textContent : null,
+                    disabled: c.getAttribute('aria-disabled'),
+                    arrow: !!c.querySelector('.arrow'),
+                    icon: c.querySelector('.icon') ? c.querySelector('.icon').textContent : '',
+                    tint: c.querySelector('.icon') ? c.querySelector('.icon').className : '',
+                    visible: r.width > 0 && r.height > 0 && cs.display !== 'none' && cs.visibility !== 'hidden' && parseFloat(cs.opacity) > 0.1,
+                    width: r.width, height: r.height, top: r.top, left: r.left,
+                    h3Size: parseFloat(getComputedStyle(c.querySelector('h3')).fontSize),
+                };
+            });
+            return {
+                id: g.getAttribute('data-group'),
+                title: g.querySelector('.group-head h2').textContent,
+                subtitle: g.querySelector('.group-head .group-sub') ? g.querySelector('.group-head .group-sub').textContent : '',
+                hasRule: !!g.querySelector('.group-head .rule'),
+                isSoonGroup: g.classList.contains('is-soon'),
+                mainBeforeSubs: mainEl && subs ? !!(mainEl.compareDocumentPosition(subs) & Node.DOCUMENT_POSITION_FOLLOWING) : null,
+                subs: subs ? {
+                    label: subs.querySelector('.subs-head .subs-title') ? subs.querySelector('.subs-head .subs-title').textContent : '',
+                    count: subs.querySelector('.subs-head .count') ? subs.querySelector('.subs-head .count').textContent : '',
+                    borderLeftWidth: parseFloat(getComputedStyle(subs).borderLeftWidth),
+                    paddingLeft: parseFloat(getComputedStyle(subs).paddingLeft),
+                    gridCols: getComputedStyle(subs.querySelector('.grid')).gridTemplateColumns.split(' ').length,
+                } : null,
+                cards: cards,
+            };
+        });
+    }""")
+
+def check_group_data(data, label, light=True):
+    """2그룹·메인 카드·하위 앱 순서/링크/설명/위계 공통 검증."""
+    t.ok(len(data) == 2, f'{label}: 그룹 2개 렌더 (실제 {len(data)})')
+    for gi, (gid, title, subtitle, main_name, sub_names) in enumerate(EXPECTED_GROUPS):
+        g = data[gi]
+        t.ok(g['id'] == gid, f'{label}: 그룹{gi+1} data-group={gid}')
+        t.ok(g['title'] == title, f'{label}: 그룹{gi+1} 제목 {title} (실제 {g["title"]})')
+        t.ok(g['subtitle'] == subtitle, f'{label}: 그룹{gi+1} 부제 {subtitle} (실제 {g["subtitle"]})')
+        t.ok(g['hasRule'], f'{label}: 그룹{gi+1} 헤더 구분선')
+        t.ok(g['mainBeforeSubs'] is True, f'{label}: 그룹{gi+1} 메인 카드가 하위 앱 앞(위)에 있음')
+        s = g['subs']
+        t.ok(s is not None, f'{label}: 그룹{gi+1} 하위 앱 컨테이너(.subs) 존재')
+        t.ok(s and s['label'] == '하위 앱' and s['count'] == str(len(sub_names)), f'{label}: 그룹{gi+1} 하위 앱 라벨·개수 {len(sub_names)}')
+        t.ok(s and s['borderLeftWidth'] >= 2 and s['paddingLeft'] >= 10, f'{label}: 그룹{gi+1} 연결선(2px)+들여쓰기 (b={s and s["borderLeftWidth"]}, p={s and s["paddingLeft"]})')
+
+        cards = g['cards']
+        t.ok(len(cards) == 1 + len(sub_names), f'{label}: 그룹{gi+1} 카드 {1 + len(sub_names)}개 (메인 1 + 하위 {len(sub_names)})')
+        t.ok([c['main'] for c in cards] == [True] + [False] * len(sub_names), f'{label}: 그룹{gi+1} 첫 카드만 메인(.main)')
+        t.ok([c['name'] for c in cards] == [main_name] + sub_names, f'{label}: 그룹{gi+1} 카드 이름/순서 일치')
+        main = cards[0]
+        subs = cards[1:]
+        # 위계: 메인 카드가 하위 카드보다 위·큼(폭·제목 크기)이고, 하위 카드는 더 오른쪽에 들여쓰여 있음
+        t.ok(all(main['top'] < c['top'] for c in subs), f'{label}: 그룹{gi+1} 메인 카드 top < 하위 카드 top')
+        t.ok(main['width'] > max(c['width'] for c in subs) + 20, f'{label}: 그룹{gi+1} 메인 카드가 하위 카드보다 넓음 ({main["width"]:.0f} > {max(c["width"] for c in subs):.0f})')
+        t.ok(main['h3Size'] > max(c['h3Size'] for c in subs), f'{label}: 그룹{gi+1} 메인 제목 폰트 > 하위 ({main["h3Size"]} > {max(c["h3Size"] for c in subs)})')
+        t.ok(all(c['left'] >= main['left'] + 10 for c in subs), f'{label}: 그룹{gi+1} 하위 카드가 들여쓰기 안쪽')
+        for c in [main] + subs:
+            t.ok(c['visible'], f'{label}: 숨김 없음 — {c["name"]}')
+            t.ok(c['icon'] and 'tint-' in c['tint'], f'{label}: 아이콘·틴트 — {c["name"]}')
+            if c['name'] in EXPECTED_URLS:
+                t.ok(c['tag'] == 'A' and c['href'] == EXPECTED_URLS[c['name']], f'{label}: href {c["name"]} → {EXPECTED_URLS[c["name"]]}')
+                t.ok(c['target'] == '_blank' and 'noopener' in (c['rel'] or '') and 'noreferrer' in (c['rel'] or ''), f'{label}: target/rel — {c["name"]}')
+                t.ok(c['desc'] == EXPECTED_DESCS[c['name']], f'{label}: desc — {c["name"]} = {EXPECTED_DESCS[c["name"]]}')
+                t.ok(c['arrow'] and c['badge'] is None and c['soon'] is False and c['disabled'] is None, f'{label}: 링크 카드(화살표·배지 없음) — {c["name"]}')
+            else:
+                t.ok(c['tag'] == 'DIV' and c['href'] is None, f'{label}: 준비 중 카드는 링크 아님 — {c["name"]}')
+                t.ok(c['soon'] is True and c['badge'] == '준비 중' and c['disabled'] == 'true', f'{label}: 준비 중 배지/aria-disabled — {c["name"]}')
+                t.ok(c['desc'] == EXPECTED_DESCS[c['name']], f'{label}: desc(도메인) — {c["name"]}')
+                t.ok(not c['arrow'], f'{label}: 준비 중 카드 화살표 없음 — {c["name"]}')
 
 srv = serve()
 print('== 로컬 서버', BASE)
@@ -110,12 +188,29 @@ print('== 로컬 서버', BASE)
 st, hdr, raw = fetch('/apps.json')
 t.ok(st == 200, 'apps.json HTTP 200')
 apps_json = json.loads(raw)
-t.ok(len(apps_json['groups']) == 3, 'apps.json: 그룹 3개')
-t.ok([g['title'] for g in apps_json['groups']] == [g[0] for g in EXPECTED_GROUPS], 'apps.json: 그룹 제목 일치')
-t.ok([len(g['apps']) for g in apps_json['groups']] == [5, 2, 2], 'apps.json: 앱 수 5·2·2')
-lines = [l for l in open(os.path.join(ROOT, 'apps.json'), encoding='utf-8').read().splitlines() if '"name"' in l]
-t.ok(len(lines) == 9 and all('"url"' in l or '"icon"' in l for l in lines), 'apps.json: 앱 1개 = 1줄 (9줄)')
-t.ok(all(l.strip().startswith('{') and (l.strip().endswith('},') or l.strip().endswith('}')) for l in lines), 'apps.json: 앱 객체가 각각 한 줄로 닫힘')
+t.ok(len(apps_json['groups']) == 2, 'apps.json: 도메인 그룹 2개')
+t.ok([g['title'] for g in apps_json['groups']] == [g[1] for g in EXPECTED_GROUPS], 'apps.json: 그룹 제목 haebollag.com · jin-an.kr')
+t.ok([g['subtitle'] for g in apps_json['groups']] == [g[2] for g in EXPECTED_GROUPS], 'apps.json: 그룹 부제 일치')
+t.ok([g['main']['name'] for g in apps_json['groups']] == [g[3] for g in EXPECTED_GROUPS], 'apps.json: 메인 카드 해볼락 홈페이지 · 진안 포털')
+t.ok(apps_json['groups'][0]['main']['url'] == 'https://www.haebollag.com', 'apps.json: 메인 해볼락 홈페이지 url')
+t.ok(apps_json['groups'][1]['main'].get('status') == 'soon' and apps_json['groups'][1]['main'].get('url') is None, 'apps.json: 진안 포털 status soon')
+t.ok([len(g['apps']) for g in apps_json['groups']] == [5, 5], 'apps.json: 하위 앱 5·5')
+t.ok([a['name'] for a in apps_json['groups'][0]['apps']] == EXPECTED_GROUPS[0][4], 'apps.json: haebollag 하위 앱 순서')
+t.ok([a['name'] for a in apps_json['groups'][1]['apps']] == EXPECTED_GROUPS[1][4], 'apps.json: jin-an 하위 앱 순서')
+t.ok([a['name'] for a in apps_json['groups'][1]['apps'] if a.get('status') == 'soon'] == ['진안 달력', '진안 구인·지원', '진안 현안 추적'], 'apps.json: jin-an 준비 중 3개 status soon')
+t.ok(apps_json['groups'][1]['apps'][0].get('status') is None and apps_json['groups'][1]['apps'][0].get('url') == 'https://bus.jin-an.kr', 'apps.json: 진안 버스는 열린 링크')
+t.ok(apps_json['groups'][1]['apps'][1].get('url') == 'https://pay.jin-an.kr', 'apps.json: 빠망아 도와줘! pay.jin-an.kr')
+
+app_lines = [l for l in open(os.path.join(ROOT, 'apps.json'), encoding='utf-8').read().splitlines() if '"name"' in l]
+t.ok(len(app_lines) == 12, f'apps.json: 앱 1개 = 1줄 (메인 2 + 하위 10 = 12줄, 실제 {len(app_lines)})')
+one_line_ok = True
+for l in app_lines:
+    s = l.strip()
+    if s.startswith('"main":'):
+        s = s[len('"main":'):].strip()
+    if not (s.startswith('{') and s.endswith(('},', '}')) and s.count('{') == 1):
+        one_line_ok = False
+t.ok(one_line_ok, 'apps.json: 앱 객체가 각각 한 줄로 닫힘')
 
 sw_cfg = json.load(open(os.path.join(ROOT, 'staticwebapp.config.json'), encoding='utf-8'))
 csp = sw_cfg['globalHeaders']['Content-Security-Policy']
@@ -149,7 +244,7 @@ for ic in ['/icon-192.png', '/icon-512.png', '/icon-maskable-512.png', '/apple-t
     st, hdr, raw = fetch(ic)
     t.ok(st == 200 and hdr.get('Content-Type', '').startswith('image/png') and raw[:8] == b'\x89PNG\r\n\x1a\n' and len(raw) > 500, f'아이콘 200 PNG: {ic}')
 st, hdr, raw = fetch('/sw.js')
-t.ok(st == 200 and b'haebollag-work-v1' in raw and b"net" not in raw[:0], 'sw.js 200')
+t.ok(st == 200 and b'haebollag-work-v2' in raw, 'sw.js 200 · 캐시 v2')
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(headless=True)
@@ -171,40 +266,25 @@ with sync_playwright() as pw:
     t.ok(page.get_attribute('link[rel=icon]', 'href') == '/favicon-32.png', 'favicon link')
 
     data = cards_data(page)
-    t.ok(len(data) == 3, '그룹 3개 렌더')
-    for gi, (gt, names) in enumerate(EXPECTED_GROUPS):
-        g = data[gi]
-        t.ok(g['title'] == gt, f'그룹{gi+1} 제목: {gt}')
-        t.ok(g['count'] == str(len(names)), f'그룹{gi+1} 개수 칩: {len(names)}')
-        t.ok([c['name'] for c in g['cards']] == names, f'그룹{gi+1} 카드 이름/순서 일치')
+    check_group_data(data, '390 라이트')
     all_cards = [c for g in data for c in g['cards']]
-    t.ok(len(all_cards) == 9, '카드 총 9개')
-    t.ok(sum(1 for c in all_cards if c['tag'] == 'A') == 7, '링크 카드 7개 (a.card)')
-    t.ok(sum(1 for c in all_cards if c['soon']) == 2, '준비 중 카드 2개')
-    for c in all_cards:
-        if c['name'] in EXPECTED_URLS:
-            t.ok(c['tag'] == 'A' and c['href'] == EXPECTED_URLS[c['name']], f"href 정확: {c['name']} → {EXPECTED_URLS[c['name']]}")
-            t.ok(c['target'] == '_blank' and 'noopener' in (c['rel'] or '') and 'noreferrer' in (c['rel'] or ''), f"target/rel: {c['name']}")
-            t.ok(c['desc'] == EXPECTED_DESCS[c['name']], f"desc: {c['name']} = {EXPECTED_DESCS[c['name']]}")
-            t.ok(c['arrow'] and c['badge'] is None and c['soon'] is False, f"링크 카드 화살표·배지 없음: {c['name']}")
-        else:
-            t.ok(c['tag'] == 'DIV' and c['href'] is None, f"준비 중 카드는 링크 아님: {c['name']}")
-            t.ok(c['badge'] == '준비 중' and c['disabled'] == 'true' and c['soon'] is True, f"준비 중 배지/aria-disabled: {c['name']}")
-            t.ok(c['desc'] == EXPECTED_DESCS[c['name']], f"desc(도메인): {c['name']}")
-            t.ok(not c['arrow'], f"준비 중 카드 화살표 없음: {c['name']}")
-    # 카드 아이콘·틴트
-    t.ok(all(c['icon'] for c in all_cards), '모든 카드에 아이콘')
-    t.ok(all('tint-' in c['tint'] for c in all_cards), '모든 카드에 틴트 클래스')
+    t.ok(len(all_cards) == TOTAL_CARDS, f'카드 총 {TOTAL_CARDS}개')
+    t.ok(sum(1 for c in all_cards if c['tag'] == 'A') == TOTAL_LINKS, f'링크 카드 {TOTAL_LINKS}개 (a.card)')
+    t.ok(sum(1 for c in all_cards if c['soon']) == TOTAL_SOON, f'준비 중 카드 {TOTAL_SOON}개')
+    t.ok({c['name'] for c in all_cards if c['soon']} == EXPECTED_SOON, '준비 중 카드 이름 집합 일치')
+    t.ok({c['name'] for c in all_cards if c['tag'] == 'A'} == EXPECTED_LINKS, '링크 카드 이름 집합 일치')
+    t.ok(all(g['subs']['gridCols'] == 2 for g in data), f'390 하위 앱 그리드 2열 (실제 {[g["subs"]["gridCols"] for g in data]})')
 
     ov = overflow(page)
     t.ok(ov['docOver'] <= 0 and not ov['bad'], f"390 라이트 가로 넘침 0px (docOver={ov['docOver']}, bad={ov['bad'][:3]})")
     bg = page.evaluate("getComputedStyle(document.body).backgroundColor")
     t.ok(bg == 'rgb(246, 239, 226)', f'라이트 배경색 (실제 {bg})')
     t.ok(page.locator('#installBtn').is_hidden(), 'beforeinstallprompt 전: 설치 버튼 숨김')
-    grid_cols = page.evaluate("getComputedStyle(document.querySelector('#app .grid')).gridTemplateColumns.split(' ').length")
-    t.ok(grid_cols == 2, f'390 카드 그리드 2열 (실제 {grid_cols})')
-    page.screenshot(path=os.path.join(PREVIEW, 'local_mobile_light_390x844.png'))
-    page.screenshot(path=os.path.join(PREVIEW, 'local_mobile_light_full.png'), full_page=True)
+    # 그룹 2개가 세로로 분리돼 보임 (그룹2 헤더가 그룹1 마지막 카드 아래)
+    g_tops = page.evaluate("() => [...document.querySelectorAll('#app .group')].map(g => g.getBoundingClientRect().top)")
+    t.ok(g_tops[0] < g_tops[1], '두 도메인 그룹이 세로 순서로 표시')
+    page.screenshot(path=os.path.join(PREVIEW, 'local_grouped_mobile_light_390x844.png'))
+    page.screenshot(path=os.path.join(PREVIEW, 'local_grouped_mobile_light_full.png'), full_page=True)
 
     # ── S1b. PWA: SW 등록·제어·캐시
     print('== S1b SW 등록·제어')
@@ -220,14 +300,14 @@ with sync_playwright() as pw:
     }""")
     t.ok(any('haebollag-work' in k for k in cinfo['keys']), 'SW 캐시 이름 haebollag-work')
     t.ok('/index.html' in cinfo['ks'] and '/apps.json' in cinfo['ks'], 'SW 캐시에 index.html·apps.json')
-    t.ok(all(not k.startswith('/') or True for k in cinfo['ks']) and not any(k.startswith('http') for k in cinfo['ks']), 'SW 캐시는 same-origin만')
+    t.ok(not any(k.startswith('http') for k in cinfo['ks']), 'SW 캐시는 same-origin만')
 
     # ── S1c. 오프라인 재방문: 캐시로 렌더
     print('== S1c 오프라인 재방문')
     ctx.set_offline(True)
     page.reload(wait_until='domcontentloaded')
     wait_cards(page)
-    t.ok(page.locator('#app .card').count() == 9, '오프라인에서도 카드 9개 렌더(캐시)')
+    t.ok(page.locator('#app .card').count() == TOTAL_CARDS, f'오프라인에서도 카드 {TOTAL_CARDS}개 렌더(캐시)')
     ctx.set_offline(False)
 
     # ── S1d. PWA 설치 버튼
@@ -243,7 +323,7 @@ with sync_playwright() as pw:
     t.ok('앱으로 설치' in page.inner_text('#installBtn'), '설치 버튼 라벨: 앱으로 설치')
     page.locator('#installBtn').scroll_into_view_if_needed()
     page.wait_for_timeout(150)
-    page.screenshot(path=os.path.join(PREVIEW, 'local_install_390x844.png'))
+    page.screenshot(path=os.path.join(PREVIEW, 'local_grouped_install_390x844.png'))
     page.click('#installBtn')
     page.wait_for_function("() => window.__promptCalled === 1", timeout=3000)
     t.ok(page.evaluate("() => window.__promptCalled") == 1, '설치 버튼 클릭 → prompt() 호출 1회')
@@ -262,8 +342,10 @@ with sync_playwright() as pw:
     t.ok(bg == 'rgb(28, 23, 18)', f'다크 배경색 (실제 {bg})')
     ink = page.evaluate("getComputedStyle(document.querySelector('h1')).color")
     t.ok(ink == 'rgb(242, 232, 217)', f'다크 글자색 (실제 {ink})')
-    t.ok(page.locator('#app .card').count() == 9, '다크: 카드 9개')
-    page.screenshot(path=os.path.join(PREVIEW, 'local_mobile_dark_390x844.png'))
+    t.ok(page.locator('#app .card').count() == TOTAL_CARDS, f'다크: 카드 {TOTAL_CARDS}개')
+    dark_data = cards_data(page)
+    check_group_data(dark_data, '390 다크')
+    page.screenshot(path=os.path.join(PREVIEW, 'local_grouped_mobile_dark_390x844.png'))
     ctx.close()
 
     # ── S3. 데스크톱 1280×800
@@ -274,18 +356,20 @@ with sync_playwright() as pw:
     wait_cards(page)
     ov = overflow(page)
     t.ok(ov['docOver'] <= 0 and not ov['bad'], f"1280 가로 넘침 0px (docOver={ov['docOver']}, bad={ov['bad'][:3]})")
-    grid_cols = page.evaluate("getComputedStyle(document.querySelector('#app .grid')).gridTemplateColumns.split(' ').length")
-    t.ok(grid_cols == 5, f'1280 카드 그리드 5열 (실제 {grid_cols})')
+    desk_data = cards_data(page)
+    check_group_data(desk_data, '1280')
+    t.ok(all(g['subs']['gridCols'] == 5 for g in desk_data), f'1280 하위 앱 그리드 5열 (실제 {[g["subs"]["gridCols"] for g in desk_data]})')
+    wrap_w = page.evaluate("document.querySelector('.wrap').getBoundingClientRect().width")
+    t.ok(wrap_w <= 980, f'1280 본문 최대 폭 980px (실제 {wrap_w})')
+    # 데스크톱: 하위 앱 5개가 한 줄
     first_row = page.evaluate("""() => {
-        const cards = [...document.querySelectorAll('#app .group:first-child .card')];
+        const cards = [...document.querySelectorAll('#app .group:first-child .subs .card')];
         if (!cards.length) return 0;
         const top = cards[0].getBoundingClientRect().top;
         return cards.filter(c => Math.abs(c.getBoundingClientRect().top - top) < 1).length;
     }""")
-    t.ok(first_row == 5, f'1280 첫 줄에 사내 도구 5개 (실제 {first_row})')
-    wrap_w = page.evaluate("document.querySelector('.wrap').getBoundingClientRect().width")
-    t.ok(wrap_w <= 980, f'1280 본문 최대 폭 980px (실제 {wrap_w})')
-    page.screenshot(path=os.path.join(PREVIEW, 'local_desktop_1280x800.png'))
+    t.ok(first_row == 5, f'1280 첫 그룹 하위 앱 5개가 한 줄 (실제 {first_row})')
+    page.screenshot(path=os.path.join(PREVIEW, 'local_grouped_desktop_1280x800.png'))
     ctx.close()
 
     # ── S4. 확장성: apps.json에 1줄만 추가 → 자동 카드 (SW 없는 새 컨텍스트)
@@ -294,15 +378,20 @@ with sync_playwright() as pw:
     page = ctx.new_page(); attach(page)
     mod = json.loads(json.dumps(apps_json))
     mod['groups'][0]['apps'].append({"name": "진안 달력", "desc": "새 앱 1줄 추가", "url": "https://calendar.jin-an.kr", "icon": "🗓️", "tint": "teal"})
-    mod['groups'].append({"id": "extra", "title": "새 그룹 테스트", "apps": [
-        {"name": "데이터만으로 생긴 앱", "desc": "코드 수정 0", "url": "https://job.jin-an.kr", "icon": "✨", "tint": "violet"}
+    mod['groups'].append({"id": "extra", "title": "새 도메인.kr", "subtitle": "메인 카드 1줄 + 하위 1줄", "main": {"name": "새 메인 앱", "desc": "메인 카드 1줄", "url": "https://main.example.kr", "icon": "✨", "tint": "violet"}, "apps": [
+        {"name": "데이터만으로 생긴 앱", "desc": "코드 수정 0", "url": "https://job.example.kr", "icon": "🧩", "tint": "teal"}
+    ]})
+    mod['groups'].append({"id": "legacy", "title": "메인 없는 그룹", "apps": [
+        {"name": "옛 형식 1줄", "desc": "메인 없는 그룹", "url": "https://legacy.example.kr", "icon": "🪵", "tint": "sand"}
     ]})
     page.route('**/apps.json', lambda route: route.fulfill(status=200, content_type='application/json; charset=utf-8', body=json.dumps(mod, ensure_ascii=False)))
     page.goto(BASE + '/', wait_until='domcontentloaded')
-    wait_cards(page, 11)
-    t.ok(page.locator('#app .group').count() == 4, '1줄 추가 후: 카드 11개·그룹 4개 자동 생성')
-    t.ok(page.locator('#app a.card[href="https://calendar.jin-an.kr"]').count() == 1, '추가한 앱 카드 링크 자동 생성')
-    t.ok(page.inner_text('#app') .find('데이터만으로 생긴 앱') >= 0 and page.locator('#app a.card[href="https://job.jin-an.kr"]').count() == 1, '데이터만으로 새 그룹·카드 생성')
+    wait_cards(page, TOTAL_CARDS + 4)
+    t.ok(page.locator('#app .group').count() == 4, '1줄 추가 후: 그룹 4개 자동 생성')
+    t.ok(page.locator('#app a.card[href="https://calendar.jin-an.kr"]').count() == 1, '하위 앱 1줄 추가 → 카드 자동 생성')
+    t.ok(page.locator('#app .group[data-group="extra"] .card.main').count() == 1, '새 그룹 메인 카드 1줄 → 강조 카드 자동 생성')
+    t.ok(page.locator('#app a.card[href="https://job.example.kr"]').count() == 1, '새 그룹 하위 앱 1줄 → 카드 자동 생성')
+    t.ok(page.locator('#app .group[data-group="legacy"] .card').count() == 1, '메인 없는 옛 형식 그룹도 렌더')
     ov = overflow(page)
     t.ok(ov['docOver'] <= 0, f'1줄 추가 후 가로 넘침 0px (docOver={ov["docOver"]})')
     ctx.close()
@@ -325,7 +414,7 @@ with sync_playwright() as pw:
     state['fail'] = False
     page.click('#retryBtn')
     wait_cards(page)
-    t.ok(page.locator('#app .card').count() == 9, '다시 시도 → 카드 9개 복구')
+    t.ok(page.locator('#app .card').count() == TOTAL_CARDS, f'다시 시도 → 카드 {TOTAL_CARDS}개 복구')
     ctx.close()
 
     browser.close()

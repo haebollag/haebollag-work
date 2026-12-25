@@ -9,6 +9,8 @@ PREVIEW = os.path.join(ROOT, 'preview')
 os.makedirs(PREVIEW, exist_ok=True)
 URL = 'https://work.haebollag.com'
 HOST = 'work.haebollag.com'
+TOTAL_CARDS = 12
+TOTAL_LINKS = 8
 
 class T:
     def __init__(self):
@@ -91,7 +93,17 @@ for ic in ['/icon-192.png', '/icon-512.png', '/icon-maskable-512.png', '/apple-t
 
 st, h, b = get('/apps.json')
 apps = json.loads(b)
-t.ok([len(g['apps']) for g in apps['groups']] == [5, 2, 2], '라이브 apps.json 그룹별 앱 수 5·2·2')
+t.ok([g['title'] for g in apps['groups']] == ['haebollag.com', 'jin-an.kr'], '라이브 apps.json 도메인 그룹 2개 (haebollag.com · jin-an.kr)')
+t.ok([g['subtitle'] for g in apps['groups']] == ['해볼락 사내·홈페이지', '진안 주민용 로컬 앱'], '라이브 apps.json 그룹 부제')
+t.ok([g['main']['name'] for g in apps['groups']] == ['해볼락 홈페이지', '진안 포털'], '라이브 apps.json 메인 카드')
+t.ok([len(g['apps']) for g in apps['groups']] == [5, 5], '라이브 apps.json 하위 앱 수 5·5')
+
+# DOM 순서대로 카드 목록(메인 → 하위 앱)과 링크 href 기대값
+ordered = []
+for g in apps['groups']:
+    ordered.append(g['main'])
+    ordered.extend(g['apps'])
+expected_links = [a['url'] for a in ordered if a.get('status') != 'soon' and a.get('url')]
 
 console_errors = []; page_errors = []; failed_reqs = []
 
@@ -105,22 +117,32 @@ with sync_playwright() as pw:
     page.on('pageerror', lambda e: page_errors.append(str(e)))
     page.on('requestfailed', lambda r: failed_reqs.append(r.url))
     page.goto(URL + '/', wait_until='domcontentloaded')
-    page.wait_for_function("() => document.querySelectorAll('#app .card').length === 9", timeout=15000)
+    page.wait_for_function("(n) => document.querySelectorAll('#app .card').length === n", arg=TOTAL_CARDS, timeout=15000)
     t.ok(page.inner_text('h1') == '해볼락 업무 포털', '라이브 h1')
-    t.ok(page.locator('#app .card').count() == 9 and page.locator('#app a.card').count() == 7, '라이브 카드 9개(링크 7·준비중 2)')
+    t.ok(page.locator('#app .card').count() == TOTAL_CARDS and page.locator('#app a.card').count() == TOTAL_LINKS, f'라이브 카드 {TOTAL_CARDS}개(링크 {TOTAL_LINKS}·준비중 {TOTAL_CARDS - TOTAL_LINKS})')
+    t.ok(page.locator('#app .group').count() == 2, '라이브 도메인 그룹 2개')
+    titles = page.evaluate("() => [...document.querySelectorAll('#app .group-head h2')].map(h => h.textContent)")
+    subtitles = page.evaluate("() => [...document.querySelectorAll('#app .group-head .group-sub')].map(h => h.textContent)")
+    t.ok(titles == ['haebollag.com', 'jin-an.kr'], f'라이브 그룹 제목 {titles}')
+    t.ok(subtitles == ['해볼락 사내·홈페이지', '진안 주민용 로컬 앱'], f'라이브 그룹 부제 {subtitles}')
+    mains = page.evaluate("() => [...document.querySelectorAll('#app .card.main h3')].map(h => h.textContent)")
+    t.ok(mains == ['해볼락 홈페이지', '진안 포털'], f'라이브 메인 카드 {mains}')
+    names = page.evaluate("() => [...document.querySelectorAll('#app .card h3')].map(h => h.textContent)")
+    t.ok(names == [a['name'] for a in ordered], '라이브 카드 이름·순서(메인 → 하위 앱) 일치')
     hrefs = page.evaluate("() => [...document.querySelectorAll('#app a.card')].map(a => a.getAttribute('href'))")
-    expected = [a['url'] for g in apps['groups'] if g.get('state') != 'soon' for a in g['apps']]
-    t.ok(hrefs == expected, '라이브 링크 href 목록 일치')
+    t.ok(hrefs == expected_links, '라이브 링크 href 목록 일치')
     ov = page.evaluate("() => Math.max(document.documentElement.scrollWidth - document.documentElement.clientWidth, document.body.scrollWidth - document.documentElement.clientWidth)")
     t.ok(ov <= 0, f'라이브 390 가로 넘침 0px (실제 {ov})')
+    cols = page.evaluate("() => [...document.querySelectorAll('#app .subs .grid')].map(g => getComputedStyle(g).gridTemplateColumns.split(' ').length)")
+    t.ok(cols == [2, 2], f'라이브 390 하위 앱 그리드 2열 (실제 {cols})')
     # SW
     page.evaluate("() => navigator.serviceWorker.ready")
     page.reload(wait_until='load')
-    page.wait_for_function("() => document.querySelectorAll('#app .card').length === 9", timeout=15000)
+    page.wait_for_function("(n) => document.querySelectorAll('#app .card').length === n", arg=TOTAL_CARDS, timeout=15000)
     page.wait_for_function("() => !!navigator.serviceWorker.controller", timeout=15000)
     t.ok(True, '라이브 SW 등록·제어')
     page.wait_for_timeout(400)
-    page.screenshot(path=os.path.join(PREVIEW, 'live_work_mobile.png'))
+    page.screenshot(path=os.path.join(PREVIEW, 'live_work_grouped_mobile.png'))
     ctx.close()
 
     # 데스크톱 1280×800
@@ -130,13 +152,13 @@ with sync_playwright() as pw:
     page.on('pageerror', lambda e: page_errors.append(str(e)))
     page.on('requestfailed', lambda r: failed_reqs.append(r.url))
     page.goto(URL + '/', wait_until='domcontentloaded')
-    page.wait_for_function("() => document.querySelectorAll('#app .card').length === 9", timeout=15000)
+    page.wait_for_function("(n) => document.querySelectorAll('#app .card').length === n", arg=TOTAL_CARDS, timeout=15000)
     ov = page.evaluate("() => Math.max(document.documentElement.scrollWidth - document.documentElement.clientWidth, document.body.scrollWidth - document.documentElement.clientWidth)")
     t.ok(ov <= 0, f'라이브 1280 가로 넘침 0px (실제 {ov})')
-    cols = page.evaluate("getComputedStyle(document.querySelector('#app .grid')).gridTemplateColumns.split(' ').length")
-    t.ok(cols == 5, f'라이브 1280 그리드 5열 (실제 {cols})')
+    cols = page.evaluate("() => [...document.querySelectorAll('#app .subs .grid')].map(g => getComputedStyle(g).gridTemplateColumns.split(' ').length)")
+    t.ok(cols == [5, 5], f'라이브 1280 하위 앱 그리드 5열 (실제 {cols})')
     page.wait_for_timeout(300)
-    page.screenshot(path=os.path.join(PREVIEW, 'live_work_desktop.png'))
+    page.screenshot(path=os.path.join(PREVIEW, 'live_work_grouped_desktop.png'))
     ctx.close()
     browser.close()
 

@@ -6,46 +6,49 @@
 
 ## 구조
 - `index.html` — 포털 전체(HTML+CSS+JS 인라인). 앱 목록은 `apps.json`을 fetch해서 카드로 그리고, 실패 시 `다시 시도` 버튼을 보여줍니다.
-- `apps.json` — **앱 목록 데이터(단일 원본)**. 새 앱은 해당 그룹 `apps` 배열에 **한 줄(객체 1개)만 추가**하면 코드 수정 없이 카드가 생깁니다.
+- `apps.json` — **앱 목록 데이터(단일 원본)**. **메인 도메인 그룹 2개(`haebollag.com` · `jin-an.kr`)** 로 나뉘고, 각 그룹은 `title`(도메인)·`subtitle`(부제)·`main`(그룹 맨 위 1줄 강조 카드)·`apps`(그 아래 연결선으로 이어진 하위 앱 배열)로 이뤄집니다. 새 하위 앱은 해당 그룹 `apps` 배열에 **한 줄(객체 1개)만 추가**하면 코드 수정 없이 카드가 생깁니다.
   - 앱 객체: `{ "name": "...", "desc": "...", "url": "https://...", "icon": "📝", "tint": "amber" }` (`tint`: amber·green·blue·rose·yellow·sand·teal·violet)
-  - 준비 중 앱은 그룹에 `"state": "soon"`(또는 앱에 `"soon": true` / `url` 생략) → 점선 카드 + `준비 중` 배지, 클릭 비활성.
+  - 준비 중 앱은 앱(또는 `main`)에 `"status": "soon"`(또는 `"soon": true` / `url` 생략) → 점선 카드 + `준비 중` 배지, 클릭 비활성. 그룹 전체가 준비 중이면 그룹에 `"state": "soon"`.
+  - `main`이 없는 옛 형식 그룹(`apps`만 있는 그룹)도 그대로 렌더됩니다.
 - `manifest.json`, `sw.js` — PWA(설치 가능). 서비스워커는 **네트워크 우선**, 오프라인일 때만 캐시 사용(같은 출처 GET만).
 - `staticwebapp.config.json` — Azure Static Web Apps 설정(CSP `default-src 'self'`·`connect-src 'self'`, HSTS·nosniff·DENY, `index.html`·`apps.json`·`manifest.json` no-cache, `sw.js` no-store).
 - `make_icons.py` → `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`, `favicon-32.png` (Pillow 직접 렌더링, 외부 이미지 API 미사용)
-- `test/test_verify.py` — 로컬 HTTP 서버 + Playwright 검증(115건) · `test/verify_live.py` — 라이브 검증 · `test/run.log`, `test/live.log`
+- `test/test_verify.py` — 로컬 HTTP 서버 + Playwright 검증 · `test/verify_live.py` — 라이브 검증 · `test/run.log`, `test/live.log`
 - `preview/` — 로컬·라이브 스크린샷
 
 ## 앱 목록 (apps.json)
-### 사내 업무 도구
-| 앱 | 주소 | 설명 |
+### haebollag.com — 해볼락 사내·홈페이지
+| 카드 | 주소 | 설명 |
 |---|---|---|
-| 내부결재 | https://approval.haebollag.com | 전자결재 |
-| 재고 관리 | https://stock.haebollag.com | 완제품·원자재·위탁·월말정산 · PWA |
-| 먼데이 메모장 | https://monday.haebollag.com | 내 작업 메모장 · PWA |
-| monday.com | https://haebollags-team.monday.com | 전체 보드·일정 |
-| Google 공유 드라이브 | https://drive.google.com/drive/folders/0ADX3LjeiH5zqUk9PVA | Haebollag 공유 드라이브 (Drive API `drives`로 확인한 공유 드라이브 ID) |
+| 🏠 해볼락 홈페이지 **(메인)** | https://www.haebollag.com | 조합 소개 · 로컬 앱 |
+| 📑 내부결재 | https://approval.haebollag.com | 전자결재 |
+| 📦 재고 관리 | https://stock.haebollag.com | 완제품·원자재·위탁·월말정산 · PWA |
+| 📝 먼데이 메모장 | https://monday.haebollag.com | 내 작업 메모장 · PWA |
+| 📊 monday.com | https://haebollags-team.monday.com | 전체 보드·일정 |
+| 📁 Google 공유 드라이브 | https://drive.google.com/drive/folders/0ADX3LjeiH5zqUk9PVA | Haebollag 공유 드라이브 (Drive API `drives`로 확인한 공유 드라이브 ID) |
 
-### 외부 · 로컬 서비스
-| 앱 | 주소 | 설명 |
+### jin-an.kr — 진안 주민용 로컬 앱
+| 카드 | 주소 | 설명 |
 |---|---|---|
-| 해볼락 홈페이지 | https://www.haebollag.com | 조합 소개 · 로컬 앱 |
-| 진안 버스 | https://bus.jin-an.kr | 진안군 버스 시간표 |
-
-### 곧 추가 예정 (`준비 중` 점선 카드)
-- 진안 달력 — `calendar.jin-an.kr`
-- 진안 구인·지원 — `apply.jin-an.kr` · 구인공고와 지원사업 마감을 한곳에서
+| 🏘️ 진안 포털 **(메인 · 준비 중)** | jin-an.kr (통합 허브 준비 중) | jin-an.kr · 진안 주민용 웹앱 통합 허브 |
+| 🚌 진안 버스 | https://bus.jin-an.kr | 진안군 버스 시간표 |
+| 💳 빠망아 도와줘! | https://pay.jin-an.kr | 빠망카드 가맹점 찾기 · 466곳 |
+| 📅 진안 달력 (준비 중) | `calendar.jin-an.kr` | calendar.jin-an.kr · 진안 행사·교육·주민참여 |
+| 💼 진안 구인·지원 (준비 중) | `apply.jin-an.kr` | apply.jin-an.kr · 구인공고와 지원사업 마감을 한곳에서 |
+| 🔎 진안 현안 추적 (준비 중) | `issue.jin-an.kr` | issue.jin-an.kr · 지역 대형 현안 타임라인 |
 
 ## 앱 추가하는 법
 1. `apps.json`에서 원하는 그룹의 `apps` 배열에 한 줄 추가:
    `{ "name": "진안 달력", "desc": "행사·축제 일정", "url": "https://calendar.jin-an.kr", "icon": "📅", "tint": "teal" },`
 2. 커밋 후 `main`에 푸시 → GitHub Actions가 Azure Static Web Apps로 자동 배포(1~2분).
-3. 준비 중 앱이 열리면 `soon` 그룹에서 빼서 `external` 그룹으로 옮기면 끝.
+3. 준비 중 앱이 열리면 그 앱의 `"status": "soon"`을 지우고 `url`을 넣으면 끝(`main`인 진안 포털도 같은 방식).
+4. 새 도메인 그룹은 `groups` 배열에 `{ "id", "title"(도메인), "subtitle", "main": {…}, "apps": [ … ] }` 한 묶음을 추가.
 
 ## 로컬 검증
 ```bash
 cd test && LD_LIBRARY_PATH=/workspace/.local/sysroot/usr/lib/x86_64-linux-gnu python3 test_verify.py
 ```
-(검증 항목: 390×844 라이트/다크, 1280×800, 가로 넘침 0px, 콘솔/페이지 오류 0, 링크 URL 정확성, manifest/아이콘, SW 등록·제어·오프라인, 설치 버튼, apps.json 1줄 추가 확장성, 오류→재시도)
+(검증 항목: 390×844 라이트/다크, 1280×800, 가로 넘침 0px, 콘솔/페이지 오류 0, 도메인 2그룹 메인 카드 → 하위 앱 위계·순서·링크 URL 정확성, 카드 12개 전부 표시, manifest/아이콘, SW 등록·제어·오프라인, 설치 버튼, apps.json 1줄 추가 확장성, 오류→재시도)
 
 ## 배포
 GitHub `haebollag/haebollag-work` → Azure Static Web Apps `haebollag-work` → Squarespace DNS `work` CNAME → `https://work.haebollag.com`
