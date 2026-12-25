@@ -19,7 +19,7 @@ EXPECTED_GROUPS = [
     ('haebollag', 'haebollag.com', '해볼락 사내·홈페이지', '해볼락 홈페이지',
      ['내부결재', '재고 관리', '먼데이 메모장', 'monday.com', 'Google 공유 드라이브']),
     ('jin-an', 'jin-an.kr', '진안 주민용 로컬 앱', '진안 포털',
-     ['진안 버스', '빠망아 도와줘!', '진안 달력', '진안 구인·지원', '진안 현안 추적']),
+     ['진안 버스', '진안 달력', '진안 구인·지원', '진안 현안 추적', '빠망아 도와줘!']),
 ]
 EXPECTED_URLS = {
     '해볼락 홈페이지': 'https://www.haebollag.com',
@@ -204,11 +204,11 @@ t.ok([len(g['apps']) for g in apps_json['groups']] == [5, 5], 'apps.json: 하위
 t.ok([a['name'] for a in apps_json['groups'][0]['apps']] == EXPECTED_GROUPS[0][4], 'apps.json: haebollag 하위 앱 순서')
 t.ok([a['name'] for a in apps_json['groups'][1]['apps']] == EXPECTED_GROUPS[1][4], 'apps.json: jin-an 하위 앱 순서')
 t.ok([a['name'] for a in apps_json['groups'][1]['apps'] if a.get('status') == 'soon'] == [], 'apps.json: jin-an 하위 앱 status soon 0개')
-t.ok(apps_json['groups'][1]['apps'][3].get('status') is None and apps_json['groups'][1]['apps'][3].get('url') == 'https://apply.jin-an.kr', 'apps.json: 진안 구인·지원은 열린 링크(apply.jin-an.kr)')
-t.ok(apps_json['groups'][1]['apps'][4].get('status') is None and apps_json['groups'][1]['apps'][4].get('url') == 'https://issue.jin-an.kr', 'apps.json: 진안 현안 추적은 열린 링크(issue.jin-an.kr)')
-t.ok(apps_json['groups'][1]['apps'][2].get('status') is None and apps_json['groups'][1]['apps'][2].get('url') == 'https://calendar.jin-an.kr', 'apps.json: 진안 달력은 열린 링크(calendar.jin-an.kr)')
+t.ok(apps_json['groups'][1]['apps'][2].get('status') is None and apps_json['groups'][1]['apps'][2].get('url') == 'https://apply.jin-an.kr', 'apps.json: 진안 구인·지원은 열린 링크(apply.jin-an.kr)')
+t.ok(apps_json['groups'][1]['apps'][3].get('status') is None and apps_json['groups'][1]['apps'][3].get('url') == 'https://issue.jin-an.kr', 'apps.json: 진안 현안 추적은 열린 링크(issue.jin-an.kr)')
+t.ok(apps_json['groups'][1]['apps'][1].get('status') is None and apps_json['groups'][1]['apps'][1].get('url') == 'https://calendar.jin-an.kr', 'apps.json: 진안 달력은 열린 링크(calendar.jin-an.kr)')
 t.ok(apps_json['groups'][1]['apps'][0].get('status') is None and apps_json['groups'][1]['apps'][0].get('url') == 'https://bus.jin-an.kr', 'apps.json: 진안 버스는 열린 링크')
-t.ok(apps_json['groups'][1]['apps'][1].get('url') == 'https://pay.jin-an.kr', 'apps.json: 빠망아 도와줘! pay.jin-an.kr')
+t.ok(apps_json['groups'][1]['apps'][4].get('url') == 'https://pay.jin-an.kr' and apps_json['groups'][1]['apps'][-1]['name'] == '빠망아 도와줘!', 'apps.json: 빠망아 도와줘! pay.jin-an.kr (맨 마지막)')
 
 app_lines = [l for l in open(os.path.join(ROOT, 'apps.json'), encoding='utf-8').read().splitlines() if '"name"' in l]
 t.ok(len(app_lines) == 12, f'apps.json: 앱 1개 = 1줄 (메인 2 + 하위 10 = 12줄, 실제 {len(app_lines)})')
@@ -253,7 +253,7 @@ for ic in ['/icon-192.png', '/icon-512.png', '/icon-maskable-512.png', '/apple-t
     st, hdr, raw = fetch(ic)
     t.ok(st == 200 and hdr.get('Content-Type', '').startswith('image/png') and raw[:8] == b'\x89PNG\r\n\x1a\n' and len(raw) > 500, f'아이콘 200 PNG: {ic}')
 st, hdr, raw = fetch('/sw.js')
-t.ok(st == 200 and b'haebollag-work-v5' in raw and b'haebollag-work-v4' not in raw, 'sw.js 200 · 캐시 v5')
+t.ok(st == 200 and b'haebollag-work-v6' in raw and b'haebollag-work-v5' not in raw, 'sw.js 200 · 캐시 v6')
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(headless=True)

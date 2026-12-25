@@ -98,6 +98,7 @@ t.ok([g['title'] for g in apps['groups']] == ['haebollag.com', 'jin-an.kr'], '�
 t.ok([g['subtitle'] for g in apps['groups']] == ['해볼락 사내·홈페이지', '진안 주민용 로컬 앱'], '라이브 apps.json 그룹 부제')
 t.ok([g['main']['name'] for g in apps['groups']] == ['해볼락 홈페이지', '진안 포털'], '라이브 apps.json 메인 카드')
 t.ok([len(g['apps']) for g in apps['groups']] == [5, 5], '라이브 apps.json 하위 앱 수 5·5')
+t.ok([a['name'] for a in apps['groups'][1]['apps']] == ['진안 버스', '진안 달력', '진안 구인·지원', '진안 현안 추적', '빠망아 도와줘!'], f"라이브 apps.json jin-an 그룹 순서: {[a['name'] for a in apps['groups'][1]['apps']]}")
 
 # DOM 순서대로 카드 목록(메인 → 하위 앱)과 링크 href 기대값
 ordered = []
@@ -133,6 +134,9 @@ with sync_playwright() as pw:
     t.ok(mains == ['해볼락 홈페이지', '진안 포털'], f'라이브 메인 카드 {mains}')
     names = page.evaluate("() => [...document.querySelectorAll('#app .card h3')].map(h => h.textContent)")
     t.ok(names == [a['name'] for a in ordered], '라이브 카드 이름·순서(메인 → 하위 앱) 일치')
+    jin_an_cards = page.evaluate("() => [...document.querySelectorAll('#app .group[data-group=\"jin-an\"] .subs .card h3')].map(h => h.textContent)")
+    t.ok(jin_an_cards == ['진안 버스', '진안 달력', '진안 구인·지원', '진안 현안 추적', '빠망아 도와줘!'], f'라이브 jin-an 하위 앱 순서 {jin_an_cards}')
+    t.ok(page.locator('#app .group[data-group="jin-an"] .subs .card').last.locator('h3').inner_text() == '빠망아 도와줘!', '라이브 jin-an 마지막 카드 빠망아 도와줘!')
     hrefs = page.evaluate("() => [...document.querySelectorAll('#app a.card')].map(a => a.getAttribute('href'))")
     t.ok(hrefs == expected_links, '라이브 링크 href 목록 일치')
     ov = page.evaluate("() => Math.max(document.documentElement.scrollWidth - document.documentElement.clientWidth, document.body.scrollWidth - document.documentElement.clientWidth)")
@@ -147,6 +151,9 @@ with sync_playwright() as pw:
     t.ok(True, '라이브 SW 등록·제어')
     page.wait_for_timeout(400)
     page.screenshot(path=os.path.join(PREVIEW, 'live_work_grouped_mobile.png'))
+    page.locator('#app .group[data-group="jin-an"]').scroll_into_view_if_needed()
+    page.wait_for_timeout(300)
+    page.screenshot(path=os.path.join(PREVIEW, 'live_work_jinan_reordered.png'))
     ctx.close()
 
     # 데스크톱 1280×800
