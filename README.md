@@ -1,0 +1,53 @@
+# 해볼락 업무 포털 (work.haebollag.com)
+
+해볼락(지역청년문화 사회적협동조합) 팀원용 **1페이지 업무 허브 PWA**.
+북마크 하나(`https://work.haebollag.com`)로 사내 업무 도구와 외부·로컬 서비스에 한 번에 접근합니다.
+포털 자체는 링크 모음이라 **민감 데이터 0바이트**, API 토큰·비밀번호·개인 정보 하드코딩 0입니다.
+
+## 구조
+- `index.html` — 포털 전체(HTML+CSS+JS 인라인). 앱 목록은 `apps.json`을 fetch해서 카드로 그리고, 실패 시 `다시 시도` 버튼을 보여줍니다.
+- `apps.json` — **앱 목록 데이터(단일 원본)**. 새 앱은 해당 그룹 `apps` 배열에 **한 줄(객체 1개)만 추가**하면 코드 수정 없이 카드가 생깁니다.
+  - 앱 객체: `{ "name": "...", "desc": "...", "url": "https://...", "icon": "📝", "tint": "amber" }` (`tint`: amber·green·blue·rose·yellow·sand·teal·violet)
+  - 준비 중 앱은 그룹에 `"state": "soon"`(또는 앱에 `"soon": true` / `url` 생략) → 점선 카드 + `준비 중` 배지, 클릭 비활성.
+- `manifest.json`, `sw.js` — PWA(설치 가능). 서비스워커는 **네트워크 우선**, 오프라인일 때만 캐시 사용(같은 출처 GET만).
+- `staticwebapp.config.json` — Azure Static Web Apps 설정(CSP `default-src 'self'`·`connect-src 'self'`, HSTS·nosniff·DENY, `index.html`·`apps.json`·`manifest.json` no-cache, `sw.js` no-store).
+- `make_icons.py` → `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`, `favicon-32.png` (Pillow 직접 렌더링, 외부 이미지 API 미사용)
+- `test/test_verify.py` — 로컬 HTTP 서버 + Playwright 검증(115건) · `test/verify_live.py` — 라이브 검증 · `test/run.log`, `test/live.log`
+- `preview/` — 로컬·라이브 스크린샷
+
+## 앱 목록 (apps.json)
+### 사내 업무 도구
+| 앱 | 주소 | 설명 |
+|---|---|---|
+| 먼데이 메모장 | https://monday.haebollag.com | 내 작업 메모장 · PWA |
+| 재고 관리 | https://stock.haebollag.com | 완제품·원자재·위탁·월말정산 · PWA |
+| 내부결재 | https://approval.haebollag.com | 전자결재 |
+| monday.com | https://haebollags-team.monday.com | 전체 보드·일정 |
+| Google 공유 드라이브 | https://drive.google.com/drive/folders/0ADX3LjeiH5zqUk9PVA | Haebollag 공유 드라이브 (Drive API `drives`로 확인한 공유 드라이브 ID) |
+
+### 외부 · 로컬 서비스
+| 앱 | 주소 | 설명 |
+|---|---|---|
+| 해볼락 홈페이지 | https://www.haebollag.com | 조합 소개 · 로컬 앱 |
+| 진안 버스 | https://bus.jin-an.kr | 진안군 버스 시간표 |
+
+### 곧 추가 예정 (`준비 중` 점선 카드)
+- 진안 행사 달력 — `event.jin-an.kr`
+- 진안 구인공고 — `job.jin-an.kr`
+
+## 앱 추가하는 법
+1. `apps.json`에서 원하는 그룹의 `apps` 배열에 한 줄 추가:
+   `{ "name": "진안 행사 달력", "desc": "행사·축제 일정", "url": "https://event.jin-an.kr", "icon": "📅", "tint": "teal" },`
+2. 커밋 후 `main`에 푸시 → GitHub Actions가 Azure Static Web Apps로 자동 배포(1~2분).
+3. 준비 중 앱이 열리면 `soon` 그룹에서 빼서 `external` 그룹으로 옮기면 끝.
+
+## 로컬 검증
+```bash
+cd test && LD_LIBRARY_PATH=/workspace/.local/sysroot/usr/lib/x86_64-linux-gnu python3 test_verify.py
+```
+(검증 항목: 390×844 라이트/다크, 1280×800, 가로 넘침 0px, 콘솔/페이지 오류 0, 링크 URL 정확성, manifest/아이콘, SW 등록·제어·오프라인, 설치 버튼, apps.json 1줄 추가 확장성, 오류→재시도)
+
+## 배포
+GitHub `haebollag/haebollag-work` → Azure Static Web Apps `haebollag-work` → Squarespace DNS `work` CNAME → `https://work.haebollag.com`
+
+## 배포 상태 (작성 예정)

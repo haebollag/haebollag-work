@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>해볼락 업무 포털</title>
+<meta name="description" content="해볼락(지역청년문화 사회적협동조합) 팀원 바로가기 — 사내 업무 도구와 외부·로컬 서비스를 한 곳에서">
+<meta name="theme-color" content="#f6efe2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1c1712" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="업무 포털">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+:root{
+  --bg:#f6efe2; --bg-soft:#efe5d2; --surface:#fffdf8; --surface2:#f9f3e6; --ink:#3a2d20; --muted:#7d6b58; --line:#e7dbc6;
+  --accent:#a5552a; --accent-2:#c4733f; --accent-ink:#fff8ef; --chip:#f0e4cf;
+  --warn:#a8651a; --warn-bg:#f7ead2;
+  --shadow:0 10px 30px rgba(96,63,28,.14); --glow:rgba(196,115,63,.20);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#1c1712; --bg-soft:#241d16; --surface:#2a2219; --surface2:#332920; --ink:#f2e8d9; --muted:#b5a38c; --line:#43362a;
+    --accent:#e08a52; --accent-2:#c4733f; --accent-ink:#20140a; --chip:#3c3125;
+    --warn:#f0b25f; --warn-bg:#3d3220;
+    --shadow:0 10px 30px rgba(0,0,0,.45); --glow:rgba(224,138,82,.11);
+  }
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  min-height:100vh; min-height:100dvh;
+  background:radial-gradient(900px 420px at 50% -120px, var(--glow), transparent 70%), var(--bg);
+  color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",system-ui,sans-serif;
+  font-size:16px; line-height:1.45; -webkit-text-size-adjust:100%; -webkit-tap-highlight-color:transparent;
+}
+.wrap{max-width:980px; margin:0 auto; padding:22px 16px calc(28px + env(safe-area-inset-bottom))}
+@media (min-width:640px){
+  .wrap{padding:34px 20px 40px}
+}
+
+/* 상단 타이틀 */
+.hero{display:flex; align-items:center; gap:13px; margin:2px 2px 20px}
+.logo{width:46px; height:46px; border-radius:15px; flex:none; display:grid; place-items:center;
+  background:linear-gradient(145deg,var(--accent-2),var(--accent)); box-shadow:0 6px 16px rgba(140,67,32,.28)}
+.logo svg{display:block}
+.hero h1{margin:0; font-size:22px; font-weight:800; letter-spacing:-.025em; line-height:1.2}
+.hero .sub{margin:4px 0 0; font-size:12.5px; font-weight:500; color:var(--muted); letter-spacing:-.005em}
+@media (min-width:640px){
+  .hero{gap:15px; margin-bottom:26px}
+  .logo{width:52px; height:52px; border-radius:17px}
+  .hero h1{font-size:26px}
+  .hero .sub{font-size:13.5px}
+}
+
+/* 섹션 */
+.group{margin-top:24px}
+.group:first-child{margin-top:0}
+.group-head{display:flex; align-items:center; gap:8px; margin:0 2px 10px}
+.group-head h2{margin:0; font-size:14px; font-weight:750; letter-spacing:-.01em}
+.group-head .count{font-size:11.5px; font-weight:700; color:var(--muted); background:var(--chip); border-radius:999px; padding:1px 8px; line-height:1.5}
+.group-head .rule{flex:1; height:1px; background:var(--line); margin-left:2px; opacity:.9}
+.group.is-soon .group-head h2{color:var(--muted)}
+@media (min-width:640px){
+  .group{margin-top:28px}
+  .group-head h2{font-size:15px}
+  .group-head{margin-bottom:12px}
+}
+
+/* 카드 그리드 */
+.grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:11px}
+@media (min-width:640px){ .grid{gap:13px} }
+
+.card{position:relative; display:flex; flex-direction:column; min-width:0; text-decoration:none; color:var(--ink);
+  background:var(--surface); border:1px solid var(--line); border-radius:20px; padding:13px 13px 14px;
+  box-shadow:0 2px 10px rgba(96,63,28,.05);
+  transition:transform .16s ease, box-shadow .16s ease, border-color .16s ease}
+a.card:hover{transform:translateY(-2px); border-color:var(--accent-2); box-shadow:var(--shadow)}
+a.card:active{transform:translateY(0) scale(.985)}
+a.card:focus-visible{outline:none; border-color:var(--accent-2); box-shadow:0 0 0 3px rgba(196,115,63,.35), var(--shadow)}
+.card .top{display:flex; align-items:flex-start; justify-content:space-between; gap:6px}
+.icon{width:42px; height:42px; border-radius:13px; flex:none; display:grid; place-items:center; font-size:21px; line-height:1}
+@media (min-width:640px){ .icon{width:44px; height:44px; border-radius:14px; font-size:22px} }
+.arrow{font-size:14px; line-height:1; color:var(--muted); opacity:.5; padding:5px 6px; border-radius:9px; transition:.16s ease}
+a.card:hover .arrow{opacity:1; color:var(--accent); background:var(--chip); transform:translate(1px,-1px)}
+.card h3{margin:11px 0 0; font-size:15px; font-weight:750; letter-spacing:-.015em; line-height:1.3; word-break:keep-all; overflow-wrap:anywhere}
+.card p{margin:4px 0 0; font-size:12px; line-height:1.42; color:var(--muted); word-break:keep-all; overflow-wrap:anywhere}
+
+/* 곧 추가 예정 카드 */
+.card.soon{border-style:dashed; background:transparent; box-shadow:none; opacity:.82}
+.card.soon .icon{filter:grayscale(.35); opacity:.85}
+.card.soon h3{color:var(--muted)}
+.badge{flex:none; font-size:10.5px; font-weight:750; color:var(--warn); background:var(--warn-bg); border-radius:999px; padding:3px 8px; white-space:nowrap; margin-top:1px}
+
+/* 상태(로딩·오류) */
+.state{margin:34px 0 10px; text-align:center; color:var(--muted); font-size:14px}
+.state.error p{margin:0 0 12px; color:var(--ink); font-weight:600}
+.retry{border:1px solid var(--accent); background:var(--accent); color:var(--accent-ink); border-radius:999px; padding:9px 18px; font-size:13.5px; font-weight:700; cursor:pointer; font-family:inherit}
+
+/* 하단 */
+.foot{margin-top:32px; display:flex; flex-direction:column; align-items:center; gap:13px; text-align:center}
+.hint{margin:0; font-size:12.5px; color:var(--muted)}
+.install{display:inline-flex; align-items:center; gap:7px; border:1px solid var(--accent); background:var(--accent); color:var(--accent-ink);
+  border-radius:999px; padding:10px 19px; font-size:13.5px; font-weight:700; font-family:inherit; cursor:pointer;
+  box-shadow:0 5px 16px rgba(168,86,43,.26)}
+.install:hover{filter:brightness(1.05)}
+.install:active{transform:scale(.98)}
+.install:focus-visible{outline:none; box-shadow:0 0 0 3px rgba(196,115,63,.4)}
+.install[hidden]{display:none}
+
+/* 색상 틴트 (라이트) */
+.tint-amber{background:#fbe8cc; color:#8a5517}
+.tint-green{background:#e0eedb; color:#2f6b3c}
+.tint-blue{background:#dce9f7; color:#2b5f9a}
+.tint-rose{background:#f8e0d6; color:#9c4433}
+.tint-yellow{background:#f6ecc0; color:#7a6211}
+.tint-sand{background:#efe5d2; color:#7d6b58}
+.tint-teal{background:#d7ede8; color:#1f6b63}
+.tint-violet{background:#e9e2f5; color:#5c4a8a}
+@media (prefers-color-scheme: dark){
+  .tint-amber{background:#46351d; color:#f2c379}
+  .tint-green{background:#243a28; color:#9cd6a8}
+  .tint-blue{background:#1f3348; color:#9cc3ef}
+  .tint-rose{background:#422a22; color:#f0ad97}
+  .tint-yellow{background:#3f381c; color:#eedb85}
+  .tint-sand{background:#3c3125; color:#d8c6ad}
+  .tint-teal{background:#1d3a37; color:#86d5c8}
+  .tint-violet{background:#332b47; color:#c3b3ee}
+}
+@media (prefers-reduced-motion: reduce){
+  .card, .arrow, .install{transition:none}
+  a.card:hover{transform:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="logo" aria-hidden="true">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+        <rect x="3" y="3" width="8" height="8" rx="2.2" fill="#fff6ea"/>
+        <rect x="13" y="3" width="8" height="8" rx="2.2" fill="#fff6ea" opacity=".72"/>
+        <rect x="3" y="13" width="8" height="8" rx="2.2" fill="#fff6ea" opacity=".72"/>
+        <rect x="13" y="13" width="8" height="8" rx="2.2" fill="#fff6ea"/>
+      </svg>
+    </div>
+    <div>
+      <h1>해볼락 업무 포털</h1>
+      <p class="sub">지역청년문화 사회적협동조합 · 팀원 바로가기</p>
+    </div>
+  </header>
+
+  <main id="app" aria-live="polite">
+    <p class="state">불러오는 중…</p>
+    <noscript><p class="state">자바스크립트를 켜야 앱 목록이 보여요.</p></noscript>
+  </main>
+
+  <footer class="foot">
+    <p class="hint">새 앱 추가·수정은 사무국장님께 요청</p>
+    <button id="installBtn" class="install" type="button" hidden>
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+      앱으로 설치
+    </button>
+  </footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var app = document.getElementById('app');
+  var installBtn = document.getElementById('installBtn');
+  var deferredPrompt = null;
+  var ALLOWED_TINT = { amber: 1, green: 1, blue: 1, rose: 1, yellow: 1, sand: 1, teal: 1, violet: 1 };
+  var DEFAULT_TINT = 'sand';
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+
+  function isSoon(group, a) {
+    return !!(a && a.soon === true) || !!(group && (group.soon === true || group.state === 'soon')) || !(a && typeof a.url === 'string' && a.url);
+  }
+
+  function buildCard(group, a) {
+    var soon = isSoon(group, a);
+    var card = el(soon ? 'div' : 'a', 'card' + (soon ? ' soon' : ''));
+    if (soon) {
+      card.setAttribute('aria-disabled', 'true');
+      card.setAttribute('data-soon', 'true');
+    } else {
+      card.href = a.url;
+      card.target = '_blank';
+      card.rel = 'noopener noreferrer';
+      card.setAttribute('aria-label', a.name + (a.desc ? ' — ' + a.desc : '') + ' (새 창에서 열기)');
+    }
+
+    var top = el('div', 'top');
+    var icon = el('span', 'icon tint-' + (ALLOWED_TINT[a.tint] ? a.tint : DEFAULT_TINT), a.icon || '');
+    icon.setAttribute('aria-hidden', 'true');
+    top.appendChild(icon);
+    if (soon) {
+      top.appendChild(el('span', 'badge', '준비 중'));
+    } else {
+      var arrow = el('span', 'arrow', '↗');
+      arrow.setAttribute('aria-hidden', 'true');
+      top.appendChild(arrow);
+    }
+    card.appendChild(top);
+    card.appendChild(el('h3', null, a.name || '이름 없음'));
+    if (a.desc) card.appendChild(el('p', null, String(a.desc).replace(/ · /g, '\u00a0· ')));
+    return card;
+  }
+
+  function render(data) {
+    var groups = Array.isArray(data) ? [{ title: '바로가기', apps: data }] : ((data && data.groups) || []);
+    app.textContent = '';
+    var shownGroups = 0;
+    groups.forEach(function (g) {
+      var apps = (g && Array.isArray(g.apps)) ? g.apps : [];
+      if (!apps.length) return;
+      var soonGroup = g.state === 'soon' || g.soon === true;
+      var sec = el('section', 'group' + (soonGroup ? ' is-soon' : ''));
+      if (g.id) sec.setAttribute('data-group', g.id);
+
+      var head = el('div', 'group-head');
+      head.appendChild(el('h2', null, g.title || ''));
+      head.appendChild(el('span', 'count', String(apps.length)));
+      head.appendChild(el('span', 'rule'));
+      sec.appendChild(head);
+
+      var grid = el('div', 'grid');
+      apps.forEach(function (a) { if (a && a.name) grid.appendChild(buildCard(g, a)); });
+      sec.appendChild(grid);
+      app.appendChild(sec);
+      shownGroups++;
+    });
+    if (!shownGroups) app.appendChild(el('p', 'state', '등록된 앱이 없어요.'));
+  }
+
+  function showError() {
+    app.textContent = '';
+    var box = el('div', 'state error');
+    box.appendChild(el('p', null, '앱 목록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'));
+    var btn = el('button', 'retry', '다시 시도');
+    btn.type = 'button';
+    btn.id = 'retryBtn';
+    btn.addEventListener('click', load);
+    box.appendChild(btn);
+    app.appendChild(box);
+  }
+
+  function load() {
+    app.textContent = '';
+    app.appendChild(el('p', 'state', '불러오는 중…'));
+    fetch('/apps.json', { cache: 'no-store' })
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      })
+      .then(render)
+      .catch(showError);
+  }
+
+  // PWA 설치 버튼: beforeinstallprompt가 올 때만 노출
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferredPrompt = e;
+    installBtn.hidden = false;
+  });
+  installBtn.addEventListener('click', function () {
+    if (!deferredPrompt) return;
+    var p = deferredPrompt;
+    deferredPrompt = null;
+    installBtn.hidden = true;
+    try { p.prompt(); } catch (err) {}
+    if (p.userChoice && typeof p.userChoice.then === 'function') {
+      p.userChoice.then(function () {}, function () {});
+    }
+  });
+  window.addEventListener('appinstalled', function () {
+    deferredPrompt = null;
+    installBtn.hidden = true;
+  });
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('/sw.js').catch(function () {});
+    });
+  }
+
+  load();
+})();
+</script>
+</body>
+</html>

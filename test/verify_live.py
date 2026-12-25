@@ -1,0 +1,150 @@
+#!/usr/bin/env python3
+"""해볼락 업무 포털 라이브 검증 — https://work.haebollag.com
+HTTP/인증서/헤더/파일 일치/manifest/SW + Playwright 모바일·데스크톱 스크린샷."""
+import hashlib, json, os, socket, ssl, sys, time, urllib.request, urllib.error
+from playwright.sync_api import sync_playwright
+
+ROOT = '/workspace/haebollag-work'
+PREVIEW = os.path.join(ROOT, 'preview')
+os.makedirs(PREVIEW, exist_ok=True)
+URL = 'https://work.haebollag.com'
+HOST = 'work.haebollag.com'
+
+class T:
+    def __init__(self):
+        self.p = 0; self.f = 0; self.fails = []
+    def ok(self, cond, msg):
+        if cond: self.p += 1
+        else:
+            self.f += 1; self.fails.append(msg); print('  FAIL:', msg)
+
+t = T()
+
+def get(path='', timeout=15, redirect=True):
+    req = urllib.request.Request(URL + path, headers={'User-Agent': 'haebollag-work-verify/1.0'})
+    opener = urllib.request.build_opener(urllib.request.HTTPRedirectHandler() if redirect else NoRedirect)
+    try:
+        with opener.open(req, timeout=timeout) as r:
+            return r.status, dict(r.headers), r.read()
+    except urllib.error.HTTPError as e:
+        return e.code, dict(e.headers), e.read()
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **k):
+        return None
+
+# ── 1. HTTP 200 · 헤더
+st, hdr, body = get('/')
+hl = {k.lower(): v for k, v in hdr.items()}
+t.ok(st == 200, f'GET / → 200 (실제 {st})')
+csp = hl.get('content-security-policy', '')
+t.ok("default-src 'self'" in csp and "connect-src 'self'" in csp and "frame-ancestors 'none'" in csp, f'CSP 적용 ({csp[:70]}…)')
+t.ok(hl.get('x-content-type-options') == 'nosniff', 'X-Content-Type-Options nosniff')
+t.ok(hl.get('x-frame-options') == 'DENY', 'X-Frame-Options DENY')
+t.ok('strict-transport-security' in hl, 'HSTS')
+t.ok('no-cache' in hl.get('cache-control', ''), f"index cache-control no-cache (실제 {hl.get('cache-control')})")
+
+# ── 2. HTTP → HTTPS 301
+try:
+    req = urllib.request.Request('http://' + HOST + '/', headers={'User-Agent': 'haebollag-work-verify/1.0'})
+    opener = urllib.request.build_opener(NoRedirect)
+    try:
+        with opener.open(req, timeout=15) as r:
+            code, loc = r.status, r.headers.get('location', '')
+    except urllib.error.HTTPError as e:
+        code, loc = e.code, e.headers.get('location', '')
+    t.ok(code in (301, 308) and loc.startswith('https://' + HOST), f'http → https {code} {loc}')
+except Exception as e:
+    t.ok(False, f'http→https 확인 실패: {e}')
+
+# ── 3. TLS 인증서
+try:
+    ctxs = ssl.create_default_context()
+    with socket.create_connection((HOST, 443), timeout=15) as raw:
+        with ctxs.wrap_socket(raw, server_hostname=HOST) as s:
+            cert = s.getpeercert()
+            subj = dict(x[0] for x in cert['subject'])
+            sans = [v for k, v in cert.get('subjectAltName', ()) if k == 'DNS']
+            t.ok(HOST in sans or subj.get('commonName') == HOST, f"인증서 CN/SAN에 {HOST} (CN={subj.get('commonName')}, SAN={sans[:4]})")
+            t.ok(s.version() in ('TLSv1.2', 'TLSv1.3'), f"TLS {s.version()}")
+            issuer = dict(x[0] for x in cert['issuer'])
+            print('  cert:', subj.get('commonName'), '| issuer:', issuer.get('organizationName'), '| ~', cert.get('notAfter'))
+            print('  SAN:', sans)
+except Exception as e:
+    t.ok(False, f'TLS 확인 실패: {e}')
+
+# ── 4. 파일 일치·헤더
+for path, fn in [('/', 'index.html'), ('/index.html', 'index.html'), ('/apps.json', 'apps.json'), ('/manifest.json', 'manifest.json'), ('/sw.js', 'sw.js')]:
+    st, h, b = get(path)
+    local = open(os.path.join(ROOT, fn), 'rb').read()
+    hl = {k.lower(): v for k, v in h.items()}
+    t.ok(st == 200 and hashlib.sha256(b).hexdigest() == hashlib.sha256(local).hexdigest(), f'{path} 200 · 로컬 {fn} sha256 일치')
+    if path == '/sw.js':
+        t.ok('no-store' in hl.get('cache-control', ''), f"sw.js no-store (실제 {hl.get('cache-control')})")
+    if path == '/apps.json':
+        t.ok('no-cache' in hl.get('cache-control', ''), f"apps.json no-cache (실제 {hl.get('cache-control')})")
+    if path == '/manifest.json':
+        t.ok('application/manifest+json' in hl.get('content-type', '') or 'application/json' in hl.get('content-type', ''), f"manifest content-type ({hl.get('content-type')})")
+for ic in ['/icon-192.png', '/icon-512.png', '/icon-maskable-512.png', '/apple-touch-icon.png', '/favicon-32.png']:
+    st, h, b = get(ic)
+    t.ok(st == 200 and b[:8] == b'\x89PNG\r\n\x1a\n', f'{ic} 200 PNG')
+
+st, h, b = get('/apps.json')
+apps = json.loads(b)
+t.ok([len(g['apps']) for g in apps['groups']] == [5, 2, 2], '라이브 apps.json 그룹별 앱 수 5·2·2')
+
+console_errors = []; page_errors = []; failed_reqs = []
+
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(headless=True)
+
+    # 모바일 390×844 라이트
+    ctx = browser.new_context(viewport={'width': 390, 'height': 844}, color_scheme='light')
+    page = ctx.new_page()
+    page.on('console', lambda m: console_errors.append(m.text) if m.type == 'error' else None)
+    page.on('pageerror', lambda e: page_errors.append(str(e)))
+    page.on('requestfailed', lambda r: failed_reqs.append(r.url))
+    page.goto(URL + '/', wait_until='domcontentloaded')
+    page.wait_for_function("() => document.querySelectorAll('#app .card').length === 9", timeout=15000)
+    t.ok(page.inner_text('h1') == '해볼락 업무 포털', '라이브 h1')
+    t.ok(page.locator('#app .card').count() == 9 and page.locator('#app a.card').count() == 7, '라이브 카드 9개(링크 7·준비중 2)')
+    hrefs = page.evaluate("() => [...document.querySelectorAll('#app a.card')].map(a => a.getAttribute('href'))")
+    expected = [a['url'] for g in apps['groups'] if g.get('state') != 'soon' for a in g['apps']]
+    t.ok(hrefs == expected, '라이브 링크 href 목록 일치')
+    ov = page.evaluate("() => Math.max(document.documentElement.scrollWidth - document.documentElement.clientWidth, document.body.scrollWidth - document.documentElement.clientWidth)")
+    t.ok(ov <= 0, f'라이브 390 가로 넘침 0px (실제 {ov})')
+    # SW
+    page.evaluate("() => navigator.serviceWorker.ready")
+    page.reload(wait_until='load')
+    page.wait_for_function("() => document.querySelectorAll('#app .card').length === 9", timeout=15000)
+    page.wait_for_function("() => !!navigator.serviceWorker.controller", timeout=15000)
+    t.ok(True, '라이브 SW 등록·제어')
+    page.wait_for_timeout(400)
+    page.screenshot(path=os.path.join(PREVIEW, 'live_work_mobile.png'))
+    ctx.close()
+
+    # 데스크톱 1280×800
+    ctx = browser.new_context(viewport={'width': 1280, 'height': 800}, color_scheme='light')
+    page = ctx.new_page()
+    page.on('console', lambda m: console_errors.append(m.text) if m.type == 'error' else None)
+    page.on('pageerror', lambda e: page_errors.append(str(e)))
+    page.on('requestfailed', lambda r: failed_reqs.append(r.url))
+    page.goto(URL + '/', wait_until='domcontentloaded')
+    page.wait_for_function("() => document.querySelectorAll('#app .card').length === 9", timeout=15000)
+    ov = page.evaluate("() => Math.max(document.documentElement.scrollWidth - document.documentElement.clientWidth, document.body.scrollWidth - document.documentElement.clientWidth)")
+    t.ok(ov <= 0, f'라이브 1280 가로 넘침 0px (실제 {ov})')
+    cols = page.evaluate("getComputedStyle(document.querySelector('#app .grid')).gridTemplateColumns.split(' ').length")
+    t.ok(cols == 5, f'라이브 1280 그리드 5열 (실제 {cols})')
+    page.wait_for_timeout(300)
+    page.screenshot(path=os.path.join(PREVIEW, 'live_work_desktop.png'))
+    ctx.close()
+    browser.close()
+
+t.ok(len(console_errors) == 0, f'라이브 콘솔 오류 0 (실제 {len(console_errors)}: {console_errors[:3]})')
+t.ok(len(page_errors) == 0, f'라이브 페이지 오류 0 (실제 {len(page_errors)}: {page_errors[:3]})')
+t.ok(len(failed_reqs) == 0, f'라이브 실패 요청 0 (실제 {len(failed_reqs)}: {failed_reqs[:3]})')
+
+log = f'해볼락 업무 포털 라이브 검증 ({URL}): {t.p} PASS / {t.f} FAIL\n' + '\n'.join('  FAIL: ' + x for x in t.fails) + '\n'
+open(os.path.join(ROOT, 'test', 'live.log'), 'w', encoding='utf-8').write(log)
+print(log)
+sys.exit(1 if t.f else 0)

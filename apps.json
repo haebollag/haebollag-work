@@ -1,0 +1,32 @@
+{
+  "groups": [
+    {
+      "id": "internal",
+      "title": "사내 업무 도구",
+      "apps": [
+        { "name": "먼데이 메모장", "desc": "내 작업 메모장 · PWA", "url": "https://monday.haebollag.com", "icon": "📝", "tint": "amber" },
+        { "name": "재고 관리", "desc": "완제품·원자재·위탁·월말정산 · PWA", "url": "https://stock.haebollag.com", "icon": "📦", "tint": "green" },
+        { "name": "내부결재", "desc": "전자결재", "url": "https://approval.haebollag.com", "icon": "📑", "tint": "blue" },
+        { "name": "monday.com", "desc": "전체 보드·일정", "url": "https://haebollags-team.monday.com", "icon": "📊", "tint": "rose" },
+        { "name": "Google 공유 드라이브", "desc": "Haebollag 공유 드라이브", "url": "https://drive.google.com/drive/folders/0ADX3LjeiH5zqUk9PVA", "icon": "📁", "tint": "yellow" }
+      ]
+    },
+    {
+      "id": "external",
+      "title": "외부 · 로컬 서비스",
+      "apps": [
+        { "name": "해볼락 홈페이지", "desc": "조합 소개 · 로컬 앱", "url": "https://www.haebollag.com", "icon": "🏠", "tint": "sand" },
+        { "name": "진안 버스", "desc": "진안군 버스 시간표", "url": "https://bus.jin-an.kr", "icon": "🚌", "tint": "teal" }
+      ]
+    },
+    {
+      "id": "soon",
+      "title": "곧 추가 예정",
+      "state": "soon",
+      "apps": [
+        { "name": "진안 행사 달력", "desc": "event.jin-an.kr", "icon": "📅", "tint": "sand" },
+        { "name": "진안 구인공고", "desc": "job.jin-an.kr", "icon": "💼", "tint": "sand" }
+      ]
+    }
+  ]
+}
