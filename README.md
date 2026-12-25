@@ -50,4 +50,19 @@ cd test && LD_LIBRARY_PATH=/workspace/.local/sysroot/usr/lib/x86_64-linux-gnu py
 ## 배포
 GitHub `haebollag/haebollag-work` → Azure Static Web Apps `haebollag-work` → Squarespace DNS `work` CNAME → `https://work.haebollag.com`
 
-## 배포 상태 (작성 예정)
+## 배포 상태 (2026-12-25)
+- 라이브: https://work.haebollag.com (HTTPS 200, 인증서 CN=work.haebollag.com, GeoTrust TLS RSA CA G1, 2026-12-25~2027-06-25; http→301 https)
+- GitHub: https://github.com/haebollag/haebollag-work (public, main) · 워크플로 `.github/workflows/azure-static-web-apps-brave-coast-047756e10.yml` (push 시 자동 배포)
+- Azure Static Web App: `haebollag-work` · 리소스 그룹 `haebollag-work_group` · Free · centralus · 기본 주소 https://brave-coast-047756e10.3.azurestaticapps.net
+- Squarespace DNS: `CNAME work → brave-coast-047756e10.3.azurestaticapps.net` 1건만 추가(기존 www·monday·stock·approval·MX·SPF·DKIM·@ 불변, DoH 재조회로 확인)
+- GitHub App(pickle) 접근 저장소에 `haebollag-work` 추가(195090187)
+- 라이브 검증: `test/verify_live.py` → 33/33 PASS (헤더·CSP·sha256 일치·manifest·아이콘·SW 제어·390/1280 가로 넘침 0·콘솔 오류 0)
+- 스크린샷: `preview/live_work_mobile.png` (390×844), `preview/live_work_desktop.png` (1280×800)
+
+## 로컬 검증 결과
+- `test/run.log` → 115 PASS / 0 FAIL
+
+## 배포 절차 요약
+1. GitHub `haebollag/haebollag-work`(public) 생성 → pickle GitHub App에 이 저장소 1개만 추가 → 초기 커밋 푸시
+2. Azure Portal에서 정적 웹 앱 `haebollag-work`(Free, GitHub 소스 haebollag/haebollag-work·main·앱 위치 `/`·출력 위치 `.`) 생성 → Azure가 워크플로를 커밋하고 Actions가 자동 배포
+3. Squarespace DNS에 `CNAME work → 기본 주소` 1건 추가 → Azure 사용자 지정 도메인 `work.haebollag.com` 추가 → 인증서 자동 발급
