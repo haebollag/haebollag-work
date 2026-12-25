@@ -16,7 +16,7 @@ BASE = f'http://127.0.0.1:{PORT}'
 EXPECTED_GROUPS = [
     ('사내 업무 도구', ['내부결재', '재고 관리', '먼데이 메모장', 'monday.com', 'Google 공유 드라이브']),
     ('외부 · 로컬 서비스', ['해볼락 홈페이지', '진안 버스']),
-    ('곧 추가 예정', ['진안 행사 달력', '진안 구인공고']),
+    ('곧 추가 예정', ['진안 달력', '진안 구인공고']),
 ]
 EXPECTED_URLS = {
     '먼데이 메모장': 'https://monday.haebollag.com',
@@ -35,7 +35,7 @@ EXPECTED_DESCS = {
     'Google 공유 드라이브': 'Haebollag 공유 드라이브',
     '해볼락 홈페이지': '조합 소개 · 로컬 앱',
     '진안 버스': '진안군 버스 시간표',
-    '진안 행사 달력': 'event.jin-an.kr',
+    '진안 달력': 'calendar.jin-an.kr',
     '진안 구인공고': 'job.jin-an.kr',
 }
 
@@ -293,7 +293,7 @@ with sync_playwright() as pw:
     ctx = browser.new_context(viewport={'width': 390, 'height': 844}, color_scheme='light', service_workers='block')
     page = ctx.new_page(); attach(page)
     mod = json.loads(json.dumps(apps_json))
-    mod['groups'][0]['apps'].append({"name": "진안 행사 달력", "desc": "새 앱 1줄 추가", "url": "https://event.jin-an.kr", "icon": "🗓️", "tint": "teal"})
+    mod['groups'][0]['apps'].append({"name": "진안 달력", "desc": "새 앱 1줄 추가", "url": "https://calendar.jin-an.kr", "icon": "🗓️", "tint": "teal"})
     mod['groups'].append({"id": "extra", "title": "새 그룹 테스트", "apps": [
         {"name": "데이터만으로 생긴 앱", "desc": "코드 수정 0", "url": "https://job.jin-an.kr", "icon": "✨", "tint": "violet"}
     ]})
@@ -301,7 +301,7 @@ with sync_playwright() as pw:
     page.goto(BASE + '/', wait_until='domcontentloaded')
     wait_cards(page, 11)
     t.ok(page.locator('#app .group').count() == 4, '1줄 추가 후: 카드 11개·그룹 4개 자동 생성')
-    t.ok(page.locator('#app a.card[href="https://event.jin-an.kr"]').count() == 1, '추가한 앱 카드 링크 자동 생성')
+    t.ok(page.locator('#app a.card[href="https://calendar.jin-an.kr"]').count() == 1, '추가한 앱 카드 링크 자동 생성')
     t.ok(page.inner_text('#app') .find('데이터만으로 생긴 앱') >= 0 and page.locator('#app a.card[href="https://job.jin-an.kr"]').count() == 1, '데이터만으로 새 그룹·카드 생성')
     ov = overflow(page)
     t.ok(ov['docOver'] <= 0, f'1줄 추가 후 가로 넘침 0px (docOver={ov["docOver"]})')

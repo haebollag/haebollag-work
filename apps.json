@@ -24,7 +24,7 @@
       "title": "곧 추가 예정",
       "state": "soon",
       "apps": [
-        { "name": "진안 행사 달력", "desc": "event.jin-an.kr", "icon": "📅", "tint": "sand" },
+        { "name": "진안 달력", "desc": "calendar.jin-an.kr", "icon": "📅", "tint": "sand" },
         { "name": "진안 구인공고", "desc": "job.jin-an.kr", "icon": "💼", "tint": "sand" }
       ]
     }

@@ -32,12 +32,12 @@
 | 진안 버스 | https://bus.jin-an.kr | 진안군 버스 시간표 |
 
 ### 곧 추가 예정 (`준비 중` 점선 카드)
-- 진안 행사 달력 — `event.jin-an.kr`
+- 진안 달력 — `calendar.jin-an.kr`
 - 진안 구인공고 — `job.jin-an.kr`
 
 ## 앱 추가하는 법
 1. `apps.json`에서 원하는 그룹의 `apps` 배열에 한 줄 추가:
-   `{ "name": "진안 행사 달력", "desc": "행사·축제 일정", "url": "https://event.jin-an.kr", "icon": "📅", "tint": "teal" },`
+   `{ "name": "진안 달력", "desc": "행사·축제 일정", "url": "https://calendar.jin-an.kr", "icon": "📅", "tint": "teal" },`
 2. 커밋 후 `main`에 푸시 → GitHub Actions가 Azure Static Web Apps로 자동 배포(1~2분).
 3. 준비 중 앱이 열리면 `soon` 그룹에서 빼서 `external` 그룹으로 옮기면 끝.
 
