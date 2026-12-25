@@ -30,6 +30,7 @@ EXPECTED_URLS = {
     'Google 공유 드라이브': 'https://drive.google.com/drive/folders/0ADX3LjeiH5zqUk9PVA',
     '진안 버스': 'https://bus.jin-an.kr',
     '빠망아 도와줘!': 'https://pay.jin-an.kr',
+    '진안 달력': 'https://calendar.jin-an.kr',
 }
 EXPECTED_DESCS = {
     '해볼락 홈페이지': '조합 소개 · 로컬 앱',
@@ -41,16 +42,16 @@ EXPECTED_DESCS = {
     '진안 포털': 'jin-an.kr · 진안 주민용 웹앱 통합 허브',
     '진안 버스': '진안군 버스 시간표',
     '빠망아 도와줘!': '빠망카드 가맹점 찾기 · 466곳',
-    '진안 달력': 'calendar.jin-an.kr · 진안 행사·교육·주민참여',
+    '진안 달력': '진안 행사·교육·주민참여',
     '진안 구인·지원': 'apply.jin-an.kr · 구인공고와 지원사업 마감을 한곳에서',
     '진안 현안 추적': 'issue.jin-an.kr · 지역 대형 현안 타임라인',
 }
-EXPECTED_SOON = {'진안 포털', '진안 달력', '진안 구인·지원', '진안 현안 추적'}
+EXPECTED_SOON = {'진안 포털', '진안 구인·지원', '진안 현안 추적'}
 EXPECTED_LINKS = {'해볼락 홈페이지', '내부결재', '재고 관리', '먼데이 메모장', 'monday.com',
-                  'Google 공유 드라이브', '진안 버스', '빠망아 도와줘!'}
+                  'Google 공유 드라이브', '진안 버스', '빠망아 도와줘!', '진안 달력'}
 TOTAL_CARDS = 12   # (메인 2 + 하위 5+5)
-TOTAL_LINKS = 8
-TOTAL_SOON = 4
+TOTAL_LINKS = 9
+TOTAL_SOON = 3
 
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -197,7 +198,8 @@ t.ok(apps_json['groups'][1]['main'].get('status') == 'soon' and apps_json['group
 t.ok([len(g['apps']) for g in apps_json['groups']] == [5, 5], 'apps.json: 하위 앱 5·5')
 t.ok([a['name'] for a in apps_json['groups'][0]['apps']] == EXPECTED_GROUPS[0][4], 'apps.json: haebollag 하위 앱 순서')
 t.ok([a['name'] for a in apps_json['groups'][1]['apps']] == EXPECTED_GROUPS[1][4], 'apps.json: jin-an 하위 앱 순서')
-t.ok([a['name'] for a in apps_json['groups'][1]['apps'] if a.get('status') == 'soon'] == ['진안 달력', '진안 구인·지원', '진안 현안 추적'], 'apps.json: jin-an 준비 중 3개 status soon')
+t.ok([a['name'] for a in apps_json['groups'][1]['apps'] if a.get('status') == 'soon'] == ['진안 구인·지원', '진안 현안 추적'], 'apps.json: jin-an 준비 중 2개 status soon')
+t.ok(apps_json['groups'][1]['apps'][2].get('status') is None and apps_json['groups'][1]['apps'][2].get('url') == 'https://calendar.jin-an.kr', 'apps.json: 진안 달력은 열린 링크(calendar.jin-an.kr)')
 t.ok(apps_json['groups'][1]['apps'][0].get('status') is None and apps_json['groups'][1]['apps'][0].get('url') == 'https://bus.jin-an.kr', 'apps.json: 진안 버스는 열린 링크')
 t.ok(apps_json['groups'][1]['apps'][1].get('url') == 'https://pay.jin-an.kr', 'apps.json: 빠망아 도와줘! pay.jin-an.kr')
 
@@ -377,7 +379,7 @@ with sync_playwright() as pw:
     ctx = browser.new_context(viewport={'width': 390, 'height': 844}, color_scheme='light', service_workers='block')
     page = ctx.new_page(); attach(page)
     mod = json.loads(json.dumps(apps_json))
-    mod['groups'][0]['apps'].append({"name": "진안 달력", "desc": "새 앱 1줄 추가", "url": "https://calendar.jin-an.kr", "icon": "🗓️", "tint": "teal"})
+    mod['groups'][0]['apps'].append({"name": "새 앱 1줄", "desc": "새 앱 1줄 추가", "url": "https://new.example.kr", "icon": "🗓️", "tint": "teal"})
     mod['groups'].append({"id": "extra", "title": "새 도메인.kr", "subtitle": "메인 카드 1줄 + 하위 1줄", "main": {"name": "새 메인 앱", "desc": "메인 카드 1줄", "url": "https://main.example.kr", "icon": "✨", "tint": "violet"}, "apps": [
         {"name": "데이터만으로 생긴 앱", "desc": "코드 수정 0", "url": "https://job.example.kr", "icon": "🧩", "tint": "teal"}
     ]})
@@ -388,7 +390,7 @@ with sync_playwright() as pw:
     page.goto(BASE + '/', wait_until='domcontentloaded')
     wait_cards(page, TOTAL_CARDS + 4)
     t.ok(page.locator('#app .group').count() == 4, '1줄 추가 후: 그룹 4개 자동 생성')
-    t.ok(page.locator('#app a.card[href="https://calendar.jin-an.kr"]').count() == 1, '하위 앱 1줄 추가 → 카드 자동 생성')
+    t.ok(page.locator('#app a.card[href="https://new.example.kr"]').count() == 1, '하위 앱 1줄 추가 → 카드 자동 생성')
     t.ok(page.locator('#app .group[data-group="extra"] .card.main').count() == 1, '새 그룹 메인 카드 1줄 → 강조 카드 자동 생성')
     t.ok(page.locator('#app a.card[href="https://job.example.kr"]').count() == 1, '새 그룹 하위 앱 1줄 → 카드 자동 생성')
     t.ok(page.locator('#app .group[data-group="legacy"] .card').count() == 1, '메인 없는 옛 형식 그룹도 렌더')

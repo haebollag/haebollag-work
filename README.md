@@ -33,7 +33,7 @@
 | 🏘️ 진안 포털 **(메인 · 준비 중)** | jin-an.kr (통합 허브 준비 중) | jin-an.kr · 진안 주민용 웹앱 통합 허브 |
 | 🚌 진안 버스 | https://bus.jin-an.kr | 진안군 버스 시간표 |
 | 💳 빠망아 도와줘! | https://pay.jin-an.kr | 빠망카드 가맹점 찾기 · 466곳 |
-| 📅 진안 달력 (준비 중) | `calendar.jin-an.kr` | calendar.jin-an.kr · 진안 행사·교육·주민참여 |
+| 📅 진안 달력 | https://calendar.jin-an.kr | 진안 행사·교육·주민참여 |
 | 💼 진안 구인·지원 (준비 중) | `apply.jin-an.kr` | apply.jin-an.kr · 구인공고와 지원사업 마감을 한곳에서 |
 | 🔎 진안 현안 추적 (준비 중) | `issue.jin-an.kr` | issue.jin-an.kr · 지역 대형 현안 타임라인 |
 
