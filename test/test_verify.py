@@ -16,7 +16,7 @@ BASE = f'http://127.0.0.1:{PORT}'
 EXPECTED_GROUPS = [
     ('사내 업무 도구', ['내부결재', '재고 관리', '먼데이 메모장', 'monday.com', 'Google 공유 드라이브']),
     ('외부 · 로컬 서비스', ['해볼락 홈페이지', '진안 버스']),
-    ('곧 추가 예정', ['진안 달력', '진안 구인공고']),
+    ('곧 추가 예정', ['진안 달력', '진안 구인·지원']),
 ]
 EXPECTED_URLS = {
     '먼데이 메모장': 'https://monday.haebollag.com',
@@ -36,7 +36,7 @@ EXPECTED_DESCS = {
     '해볼락 홈페이지': '조합 소개 · 로컬 앱',
     '진안 버스': '진안군 버스 시간표',
     '진안 달력': 'calendar.jin-an.kr',
-    '진안 구인공고': 'job.jin-an.kr',
+    '진안 구인·지원': 'apply.jin-an.kr · 구인공고와 지원사업 마감을 한곳에서',
 }
 
 class Quiet(SimpleHTTPRequestHandler):

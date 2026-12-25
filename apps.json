@@ -25,7 +25,7 @@
       "state": "soon",
       "apps": [
         { "name": "진안 달력", "desc": "calendar.jin-an.kr", "icon": "📅", "tint": "sand" },
-        { "name": "진안 구인공고", "desc": "job.jin-an.kr", "icon": "💼", "tint": "sand" }
+        { "name": "진안 구인·지원", "desc": "apply.jin-an.kr · 구인공고와 지원사업 마감을 한곳에서", "icon": "💼", "tint": "sand" }
       ]
     }
   ]
