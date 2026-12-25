@@ -12,7 +12,8 @@
   - `main`이 없는 옛 형식 그룹(`apps`만 있는 그룹)도 그대로 렌더됩니다.
 - `manifest.json`, `sw.js` — PWA(설치 가능). 서비스워커는 **네트워크 우선**, 오프라인일 때만 캐시 사용(같은 출처 GET만).
 - `staticwebapp.config.json` — Azure Static Web Apps 설정(CSP `default-src 'self'`·`connect-src 'self'`, HSTS·nosniff·DENY, `index.html`·`apps.json`·`manifest.json` no-cache, `sw.js` no-store).
-- `make_icons.py` → `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`, `favicon-32.png` (Pillow 직접 렌더링, 외부 이미지 API 미사용)
+- `make_logo_icons.py` → `assets/logo-work.webp`(상단 로고 · 왼쪽 절반 종이 정리함), `assets/clay-portal.webp`(진안 포털 메인 카드 · 오른쪽 절반 마이산 마을집), `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`, `favicon-32.png` (Pillow 직접 렌더링 · 제미나이 별 워터마크 클린업 · 배경 평탄화, 외부 이미지 API 미사용). 이전 `make_icons.py`(다크 사각 4타일)는 지금 미사용
+  - 원본 `attachments/2026-12-26/photo-ff73d87b5ebc43838bbaf4dfa4ac5e62.jpg`(1408×704, 2:1) · 로고 크롭 왼쪽 절반 x=103 y=110 한 변 500, 배경 `#f6efe2` · 진안 포털 카드 크롭 오른쪽 절반 x=808 y=111 한 변 500, 배경 `#F6F2E6` · 워터마크(x 1264~1308 · y 561~608) 잔여 편차>7 픽셀 625 → 0 · maskable 여백 13.5%(원형 세이프존 안에 내용 반지름 203.1 < 204.8)
 - `test/test_verify.py` — 로컬 HTTP 서버 + Playwright 검증 · `test/verify_live.py` — 라이브 검증 · `test/run.log`, `test/live.log`
 - `preview/` — 로컬·라이브 스크린샷
 
@@ -69,9 +70,10 @@ GitHub `haebollag/haebollag-work` → Azure Static Web Apps `haebollag-work` →
 - 진안 포털(jin-an.kr) 라이브 연결(2026-12-26 05:12): 커밋 `6d5b1a0` · Actions `51841142734` 성공 · `jin-an.kr` 200 확인 · 로컬 394 PASS / 0 FAIL · 라이브 46 PASS / 0 FAIL · 진안 포털 메인 카드 `a.card.main[href="https://jin-an.kr"]`, 준비 중 배지 0개(전 앱 12개 라이브) · 스크린샷 `preview/live_work_all_live.png` (1280×882 full page), `preview/live_work_grouped_mobile.png` (390×844), `preview/live_work_grouped_desktop.png` (1280×800) · monday.com `해볼락 사무국` 보드 ID 2943684945 완료 처리(할 일 11→10, 완료함 17→18) · `preview/monday-portal-completed.png`
 - 진안 그룹 순서 변경(2026-12-26 07:43): `빠망아 도와줘!`를 진안 그룹 맨 아래로 재배치(진안 버스 → 진안 달력 → 진안 구인·지원 → 진안 현안 추적 → 빠망아 도와줘!) · 커밋 `4b9c533` · Actions `51859258377` 성공 · 로컬 394 PASS / 0 FAIL · 라이브 49 PASS / 0 FAIL · 스크린샷 `preview/live_work_jinan_reordered.png` (390×844)
 - 재무·인사 ‘준비 중’ 카드 2장 추가(2026-12-26 07:52): haebollag 그룹 하위 앱 끝에 `재무`(💰, 매출·매입 · 자금 흐름 · 손익 결산)·`인사`(👥, 직원 정보 · 4대 보험 · 급여 대장) `"status": "soon"` 카드 추가, 기존 5개·jin-an 그룹 순서 불변 · 커밋 `b3d2e76` · Actions `51860074572` 성공 · 로컬 433 PASS / 0 FAIL · 라이브 57 PASS / 0 FAIL (카드 14 = 링크 12 + 준비 중 2) · 스크린샷 `preview/live_work_finance_hr_soon.png` (390×844), `preview/live_work_finance_hr_soon_mobile_full.png`, `preview/live_work_finance_hr_soon_desktop.png` · monday.com `해볼락 사무국` 보드 할 일 10→12 (ID 2943955756 재무, 2943928260 인사) · `preview/monday-finance-hr-added.png`
+- 상단 로고·PWA 아이콘·진안 포털 카드 교체(2026-12-26 08:35): 상단 로고를 2×2 SVG에서 `assets/logo-work.webp` 라운드 쿠션 타일(모바일 46px · PC 52px, 다크 brightness .92)로, PWA 아이콘 5종도 종이 정리함으로 교체(maskable 여백 13.5% + 원형 세이프존) · 진안 포털 메인 카드 `assets/clay-portal.webp`를 마이산 마을집(오른쪽 절반 · 워터마크 클린업)으로 바꿔 진안 달력과 겹침 제거 · sw 캐시 **v9** · feat `cd97d77` · Actions `51864829035` 성공 · 로컬 730 PASS / 0 FAIL · 라이브 131 PASS / 0 FAIL · 스크린샷 `preview/live_work_new_logo_mobile.png` (390×844), `preview/live_work_new_logo_desktop.png` (1280×800)
 
 ## 로컬 검증 결과
-- `test/run.log` → 433 PASS / 0 FAIL
+- `test/run.log` → 730 PASS / 0 FAIL
 
 ## 배포 절차 요약
 1. GitHub `haebollag/haebollag-work`(public) 생성 → pickle GitHub App에 이 저장소 1개만 추가 → 초기 커밋 푸시
