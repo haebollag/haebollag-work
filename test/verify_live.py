@@ -10,7 +10,7 @@ os.makedirs(PREVIEW, exist_ok=True)
 URL = 'https://work.haebollag.com'
 HOST = 'work.haebollag.com'
 TOTAL_CARDS = 12
-TOTAL_LINKS = 9
+TOTAL_LINKS = 11
 
 class T:
     def __init__(self):

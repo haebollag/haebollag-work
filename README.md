@@ -34,8 +34,8 @@
 | 🚌 진안 버스 | https://bus.jin-an.kr | 진안군 버스 시간표 |
 | 💳 빠망아 도와줘! | https://pay.jin-an.kr | 빠망카드 가맹점 찾기 · 466곳 |
 | 📅 진안 달력 | https://calendar.jin-an.kr | 진안 행사·교육·주민참여 |
-| 💼 진안 구인·지원 (준비 중) | `apply.jin-an.kr` | apply.jin-an.kr · 구인공고와 지원사업 마감을 한곳에서 |
-| 🔎 진안 현안 추적 (준비 중) | `issue.jin-an.kr` | issue.jin-an.kr · 지역 대형 현안 타임라인 |
+| 💼 진안 구인·지원 | https://apply.jin-an.kr | 구인공고 · 지원사업 마감 D-day |
+| 🔎 진안 현안 추적 | https://issue.jin-an.kr | 공식 기록·보도 출처 타임라인 |
 
 ## 앱 추가하는 법
 1. `apps.json`에서 원하는 그룹의 `apps` 배열에 한 줄 추가:
