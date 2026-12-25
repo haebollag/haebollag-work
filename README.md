@@ -19,9 +19,9 @@
 ### 사내 업무 도구
 | 앱 | 주소 | 설명 |
 |---|---|---|
-| 먼데이 메모장 | https://monday.haebollag.com | 내 작업 메모장 · PWA |
-| 재고 관리 | https://stock.haebollag.com | 완제품·원자재·위탁·월말정산 · PWA |
 | 내부결재 | https://approval.haebollag.com | 전자결재 |
+| 재고 관리 | https://stock.haebollag.com | 완제품·원자재·위탁·월말정산 · PWA |
+| 먼데이 메모장 | https://monday.haebollag.com | 내 작업 메모장 · PWA |
 | monday.com | https://haebollags-team.monday.com | 전체 보드·일정 |
 | Google 공유 드라이브 | https://drive.google.com/drive/folders/0ADX3LjeiH5zqUk9PVA | Haebollag 공유 드라이브 (Drive API `drives`로 확인한 공유 드라이브 ID) |
 

@@ -4,9 +4,9 @@
       "id": "internal",
       "title": "사내 업무 도구",
       "apps": [
-        { "name": "먼데이 메모장", "desc": "내 작업 메모장 · PWA", "url": "https://monday.haebollag.com", "icon": "📝", "tint": "amber" },
-        { "name": "재고 관리", "desc": "완제품·원자재·위탁·월말정산 · PWA", "url": "https://stock.haebollag.com", "icon": "📦", "tint": "green" },
         { "name": "내부결재", "desc": "전자결재", "url": "https://approval.haebollag.com", "icon": "📑", "tint": "blue" },
+        { "name": "재고 관리", "desc": "완제품·원자재·위탁·월말정산 · PWA", "url": "https://stock.haebollag.com", "icon": "📦", "tint": "green" },
+        { "name": "먼데이 메모장", "desc": "내 작업 메모장 · PWA", "url": "https://monday.haebollag.com", "icon": "📝", "tint": "amber" },
         { "name": "monday.com", "desc": "전체 보드·일정", "url": "https://haebollags-team.monday.com", "icon": "📊", "tint": "rose" },
         { "name": "Google 공유 드라이브", "desc": "Haebollag 공유 드라이브", "url": "https://drive.google.com/drive/folders/0ADX3LjeiH5zqUk9PVA", "icon": "📁", "tint": "yellow" }
       ]
