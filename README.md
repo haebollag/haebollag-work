@@ -61,9 +61,10 @@ GitHub `haebollag/haebollag-work` → Azure Static Web Apps `haebollag-work` →
 - GitHub App(pickle) 접근 저장소에 `haebollag-work` 추가(195090187)
 - 라이브 검증: `test/verify_live.py` → 33/33 PASS (헤더·CSP·sha256 일치·manifest·아이콘·SW 제어·390/1280 가로 넘침 0·콘솔 오류 0)
 - 스크린샷: `preview/live_work_mobile.png` (390×844), `preview/live_work_desktop.png` (1280×800)
+- 도메인별 재배치(2026-12-25 20:24): 커밋 `7543706` · Actions `51777415876` 성공 · 로컬 390 PASS / 0 FAIL · 라이브 42 PASS / 0 FAIL · 스크린샷 `preview/live_work_grouped_mobile.png` (390×844), `preview/live_work_grouped_desktop.png` (1280×800)
 
 ## 로컬 검증 결과
-- `test/run.log` → 115 PASS / 0 FAIL
+- `test/run.log` → 390 PASS / 0 FAIL
 
 ## 배포 절차 요약
 1. GitHub `haebollag/haebollag-work`(public) 생성 → pickle GitHub App에 이 저장소 1개만 추가 → 초기 커밋 푸시
