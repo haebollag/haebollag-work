@@ -28,10 +28,14 @@
     {
       "route": "/manifest.json",
       "headers": { "cache-control": "no-cache, must-revalidate" }
+    },
+    {
+      "route": "/assets/*",
+      "headers": { "cache-control": "public, max-age=86400", "content-type": "image/webp" }
     }
   ],
   "navigationFallback": {
     "rewrite": "/index.html",
-    "exclude": ["/*.{png,jpg,jpeg,svg,ico,json,js,webmanifest,css}"]
+    "exclude": ["/*.{png,jpg,jpeg,svg,ico,json,js,webmanifest,css,webp}", "/assets/*"]
   }
 }

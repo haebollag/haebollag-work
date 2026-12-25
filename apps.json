@@ -4,28 +4,28 @@
       "id": "haebollag",
       "title": "haebollag.com",
       "subtitle": "해볼락 사내·홈페이지",
-      "main": { "name": "해볼락 홈페이지", "desc": "조합 소개 · 로컬 앱", "url": "https://www.haebollag.com", "icon": "🏠", "tint": "sand" },
+      "main": { "name": "해볼락 홈페이지", "desc": "조합 소개 · 로컬 앱", "url": "https://www.haebollag.com", "icon": "🏠", "tint": "sand", "img": "/assets/paper-homepage.webp" },
       "apps": [
-        { "name": "내부결재", "desc": "전자결재", "url": "https://approval.haebollag.com", "icon": "📑", "tint": "blue" },
-        { "name": "재고 관리", "desc": "완제품·원자재·위탁·월말정산 · PWA", "url": "https://stock.haebollag.com", "icon": "📦", "tint": "green" },
-        { "name": "먼데이 메모장", "desc": "내 작업 메모장 · PWA", "url": "https://monday.haebollag.com", "icon": "📝", "tint": "amber" },
-        { "name": "monday.com", "desc": "전체 보드·일정", "url": "https://haebollags-team.monday.com", "icon": "📊", "tint": "rose" },
-        { "name": "Google 공유 드라이브", "desc": "Haebollag 공유 드라이브", "url": "https://drive.google.com/drive/folders/0ADX3LjeiH5zqUk9PVA", "icon": "📁", "tint": "yellow" },
-        { "name": "재무", "desc": "매출·매입 · 자금 흐름 · 손익 결산", "status": "soon", "icon": "💰", "tint": "green" },
-        { "name": "인사", "desc": "직원 정보 · 4대 보험 · 급여 대장", "status": "soon", "icon": "👥", "tint": "violet" }
+        { "name": "내부결재", "desc": "전자결재", "url": "https://approval.haebollag.com", "icon": "📑", "tint": "blue", "img": "/assets/paper-approval.webp" },
+        { "name": "재고 관리", "desc": "완제품·원자재·위탁·월말정산 · PWA", "url": "https://stock.haebollag.com", "icon": "📦", "tint": "green", "img": "/assets/paper-stock.webp" },
+        { "name": "먼데이 메모장", "desc": "내 작업 메모장 · PWA", "url": "https://monday.haebollag.com", "icon": "📝", "tint": "amber", "img": "/assets/paper-monday-memo.webp" },
+        { "name": "monday.com", "desc": "전체 보드·일정", "url": "https://haebollags-team.monday.com", "icon": "📊", "tint": "rose", "img": "/assets/paper-monday.webp" },
+        { "name": "Google 공유 드라이브", "desc": "Haebollag 공유 드라이브", "url": "https://drive.google.com/drive/folders/0ADX3LjeiH5zqUk9PVA", "icon": "📁", "tint": "yellow", "img": "/assets/paper-drive.webp" },
+        { "name": "재무", "desc": "매출·매입 · 자금 흐름 · 손익 결산", "status": "soon", "icon": "💰", "tint": "green", "img": "/assets/paper-finance.webp" },
+        { "name": "인사", "desc": "직원 정보 · 4대 보험 · 급여 대장", "status": "soon", "icon": "👥", "tint": "violet", "img": "/assets/paper-hr.webp" }
       ]
     },
     {
       "id": "jin-an",
       "title": "jin-an.kr",
       "subtitle": "진안 주민용 로컬 앱",
-      "main": { "name": "진안 포털", "desc": "jin-an.kr · 진안 주민용 웹앱 통합 허브", "url": "https://jin-an.kr", "icon": "🏘️", "tint": "teal" },
+      "main": { "name": "진안 포털", "desc": "jin-an.kr · 진안 주민용 웹앱 통합 허브", "url": "https://jin-an.kr", "icon": "🏘️", "tint": "teal", "img": "/assets/clay-portal.webp" },
       "apps": [
-        { "name": "진안 버스", "desc": "진안군 버스 시간표", "url": "https://bus.jin-an.kr", "icon": "🚌", "tint": "teal" },
-        { "name": "진안 달력", "desc": "진안 행사·교육·주민참여", "url": "https://calendar.jin-an.kr", "icon": "📅", "tint": "sand" },
-        { "name": "진안 구인·지원", "desc": "구인공고 · 지원사업 마감 D-day", "url": "https://apply.jin-an.kr", "icon": "💼", "tint": "sand" },
-        { "name": "진안 현안 추적", "desc": "공식 기록·보도 출처 타임라인", "url": "https://issue.jin-an.kr", "icon": "🔎", "tint": "violet" },
-        { "name": "빠망아 도와줘!", "desc": "빠망카드 가맹점 찾기 · 466곳", "url": "https://pay.jin-an.kr", "icon": "💳", "tint": "rose" }
+        { "name": "진안 버스", "desc": "진안군 버스 시간표", "url": "https://bus.jin-an.kr", "icon": "🚌", "tint": "teal", "img": "/assets/clay-bus.webp" },
+        { "name": "진안 달력", "desc": "진안 행사·교육·주민참여", "url": "https://calendar.jin-an.kr", "icon": "📅", "tint": "sand", "img": "/assets/clay-calendar.webp" },
+        { "name": "진안 구인·지원", "desc": "구인공고 · 지원사업 마감 D-day", "url": "https://apply.jin-an.kr", "icon": "💼", "tint": "sand", "img": "/assets/clay-apply.webp" },
+        { "name": "진안 현안 추적", "desc": "공식 기록·보도 출처 타임라인", "url": "https://issue.jin-an.kr", "icon": "🔎", "tint": "violet", "img": "/assets/clay-issue.webp" },
+        { "name": "빠망아 도와줘!", "desc": "빠망카드 가맹점 찾기 · 466곳", "url": "https://pay.jin-an.kr", "icon": "💳", "tint": "rose", "img": "/assets/clay-pay.webp" }
       ]
     }
   ]

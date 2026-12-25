@@ -112,6 +112,13 @@ a.card:focus-visible{outline:none; border-color:var(--accent-2); box-shadow:0 0 
 .card .top{display:flex; align-items:flex-start; justify-content:space-between; gap:6px}
 .icon{width:42px; height:42px; border-radius:13px; flex:none; display:grid; place-items:center; font-size:21px; line-height:1}
 @media (min-width:640px){ .icon{width:44px; height:44px; border-radius:14px; font-size:22px} }
+/* 이미지 아이콘(종이 크래프트·클레이) — 이모지 대신 라운드 쿠션 타일 */
+.icon.has-img{padding:0; overflow:hidden; width:48px; height:48px; border-radius:15px; background:var(--surface2);
+  box-shadow:0 2px 7px rgba(96,63,28,.18), 0 0 0 1px rgba(96,63,28,.07)}
+.icon.has-img img{display:block; width:100%; height:100%; object-fit:cover}
+@media (min-width:640px){ .icon.has-img{width:51px; height:51px; border-radius:16px} }
+.card.main .icon.has-img{width:52px; height:52px; border-radius:16px}
+@media (min-width:640px){ .card.main .icon.has-img{width:56px; height:56px; border-radius:18px} }
 .arrow{font-size:14px; line-height:1; color:var(--muted); opacity:.5; padding:5px 6px; border-radius:9px; transition:.16s ease}
 a.card:hover .arrow{opacity:1; color:var(--accent); background:var(--chip); transform:translate(1px,-1px)}
 .card h3{margin:11px 0 0; font-size:15px; font-weight:750; letter-spacing:-.015em; line-height:1.3; word-break:keep-all; overflow-wrap:anywhere}
@@ -120,6 +127,8 @@ a.card:hover .arrow{opacity:1; color:var(--accent); background:var(--chip); tran
 /* 곧 추가 예정 카드 */
 .card.soon{border-style:dashed; background:transparent; box-shadow:none; opacity:.82}
 .card.soon .icon{filter:grayscale(.35); opacity:.85}
+.card.soon .icon.has-img{filter:none; opacity:1}
+.card.soon .icon.has-img img{opacity:.72; filter:saturate(.85)}
 .card.soon h3{color:var(--muted)}
 .badge{flex:none; font-size:10.5px; font-weight:750; color:var(--warn); background:var(--warn-bg); border-radius:999px; padding:3px 8px; white-space:nowrap; margin-top:1px}
 
@@ -157,6 +166,9 @@ a.card:hover .arrow{opacity:1; color:var(--accent); background:var(--chip); tran
   .tint-sand{background:#3c3125; color:#d8c6ad}
   .tint-teal{background:#1d3a37; color:#86d5c8}
   .tint-violet{background:#332b47; color:#c3b3ee}
+  .icon.has-img{box-shadow:0 2px 8px rgba(0,0,0,.42), 0 0 0 1px rgba(255,255,255,.08)}
+  .icon.has-img img{filter:brightness(.93)}
+  .card.soon .icon.has-img img{opacity:.66; filter:saturate(.8) brightness(.9)}
 }
 @media (prefers-reduced-motion: reduce){
   .card, .arrow, .install{transition:none}
@@ -274,8 +286,18 @@ a.card:hover .arrow{opacity:1; color:var(--accent); background:var(--chip); tran
       card.setAttribute('aria-label', a.name + (a.desc ? ' — ' + a.desc : '') + ' (새 창에서 열기)');
     }
 
-    var icon = el('span', 'icon tint-' + (ALLOWED_TINT[a.tint] ? a.tint : DEFAULT_TINT), a.icon || '');
+    var imgSrc = (a && typeof a.img === 'string' && /^\/assets\/[A-Za-z0-9._-]+\.webp$/.test(a.img)) ? a.img : null;
+    var icon = el('span', 'icon tint-' + (ALLOWED_TINT[a.tint] ? a.tint : DEFAULT_TINT) + (imgSrc ? ' has-img' : ''), imgSrc ? '' : (a.icon || ''));
     icon.setAttribute('aria-hidden', 'true');
+    if (imgSrc) {
+      var im = el('img');
+      im.src = imgSrc; im.alt = ''; im.decoding = 'async'; im.width = 64; im.height = 64;
+      im.addEventListener('error', function () {
+        icon.classList.remove('has-img');
+        icon.textContent = a.icon || '';
+      });
+      icon.appendChild(im);
+    }
 
     if (isMain) {
       card.appendChild(icon);

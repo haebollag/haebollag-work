@@ -52,6 +52,25 @@ EXPECTED_DESCS = {
     '진안 현안 추적': '공식 기록·보도 출처 타임라인',
 }
 EXPECTED_SOON = {'재무', '인사'}
+# 카드별 이미지 아이콘 (종이 크래프트 8종 + 클레이 6종) — 이모지 대신 표시
+EXPECTED_IMGS = {
+    '해볼락 홈페이지': '/assets/paper-homepage.webp',
+    '내부결재': '/assets/paper-approval.webp',
+    '재고 관리': '/assets/paper-stock.webp',
+    '먼데이 메모장': '/assets/paper-monday-memo.webp',
+    'monday.com': '/assets/paper-monday.webp',
+    'Google 공유 드라이브': '/assets/paper-drive.webp',
+    '재무': '/assets/paper-finance.webp',
+    '인사': '/assets/paper-hr.webp',
+    '진안 포털': '/assets/clay-portal.webp',
+    '진안 버스': '/assets/clay-bus.webp',
+    '진안 달력': '/assets/clay-calendar.webp',
+    '진안 구인·지원': '/assets/clay-apply.webp',
+    '진안 현안 추적': '/assets/clay-issue.webp',
+    '빠망아 도와줘!': '/assets/clay-pay.webp',
+}
+PAPER_IMGS = [v for k, v in EXPECTED_IMGS.items() if '/paper-' in v]
+CLAY_IMGS = [v for k, v in EXPECTED_IMGS.items() if '/clay-' in v]
 EXPECTED_LINKS = {'해볼락 홈페이지', '내부결재', '재고 관리', '먼데이 메모장', 'monday.com',
                   'Google 공유 드라이브', '진안 포털', '진안 버스', '빠망아 도와줘!', '진안 달력',
                   '진안 구인·지원', '진안 현안 추적'}
@@ -124,6 +143,13 @@ def cards_data(page):
                     arrow: !!c.querySelector('.arrow'),
                     icon: c.querySelector('.icon') ? c.querySelector('.icon').textContent : '',
                     tint: c.querySelector('.icon') ? c.querySelector('.icon').className : '',
+                    hasImg: !!(c.querySelector('.icon') && c.querySelector('.icon').classList.contains('has-img')),
+                    img: c.querySelector('.icon img') ? c.querySelector('.icon img').getAttribute('src') : null,
+                    imgLoaded: (function(){ var m = c.querySelector('.icon img'); return !!(m && m.complete && m.naturalWidth > 0); })(),
+                    imgW: (function(){ var m = c.querySelector('.icon img'); return m ? m.naturalWidth : 0; })(),
+                    imgOpacity: (function(){ var m = c.querySelector('.icon img'); return m ? parseFloat(getComputedStyle(m).opacity) : null; })(),
+                    iconBox: (function(){ var i = c.querySelector('.icon'); if (!i) return null; var cs = getComputedStyle(i); return { w: i.getBoundingClientRect().width, h: i.getBoundingClientRect().height, radius: parseFloat(cs.borderTopLeftRadius), overflow: cs.overflow }; })(),
+                    imgFit: (function(){ var m = c.querySelector('.icon img'); return m ? getComputedStyle(m).objectFit : null; })(),
                     visible: r.width > 0 && r.height > 0 && cs.display !== 'none' && cs.visibility !== 'hidden' && parseFloat(cs.opacity) > 0.1,
                     width: r.width, height: r.height, top: r.top, left: r.left,
                     h3Size: parseFloat(getComputedStyle(c.querySelector('h3')).fontSize),
@@ -176,7 +202,17 @@ def check_group_data(data, label, light=True):
         t.ok(all(c['left'] >= main['left'] + 10 for c in subs), f'{label}: 그룹{gi+1} 하위 카드가 들여쓰기 안쪽')
         for c in [main] + subs:
             t.ok(c['visible'], f'{label}: 숨김 없음 — {c["name"]}')
-            t.ok(c['icon'] and 'tint-' in c['tint'], f'{label}: 아이콘·틴트 — {c["name"]}')
+            t.ok('tint-' in c['tint'], f'{label}: 틴트 클래스 — {c["name"]}')
+            # 이미지 아이콘 타일(종이 크래프트·클레이) — 이모지 텍스트 대신
+            t.ok(c['hasImg'] and c['img'] == EXPECTED_IMGS[c['name']], f'{label}: 이미지 아이콘 src — {c["name"]} = {EXPECTED_IMGS[c["name"]]} (실제 {c["img"]})')
+            t.ok(c['imgLoaded'] and c['imgW'] == 256, f'{label}: 이미지 로드됨 256px — {c["name"]} (w={c["imgW"]})')
+            t.ok(c['icon'] == '', f'{label}: 이모지 텍스트 숨김 — {c["name"]}')
+            t.ok(c['imgFit'] == 'cover' and c['iconBox'] and c['iconBox']['overflow'] == 'hidden' and c['iconBox']['radius'] >= 13, f'{label}: 라운드 타일(object-fit cover) — {c["name"]}')
+            if c['name'] in EXPECTED_SOON:
+                exp_op = 0.72 if light else 0.66
+                t.ok(abs((c['imgOpacity'] or 0) - exp_op) <= 0.02, f'{label}: 준비 중 이미지 톤다운 opacity≈{exp_op} — {c["name"]} (실제 {c["imgOpacity"]})')
+            else:
+                t.ok(c['imgOpacity'] == 1, f'{label}: 링크 카드 이미지 opacity 1 — {c["name"]} (실제 {c["imgOpacity"]})')
             if c['name'] in EXPECTED_URLS:
                 t.ok(c['tag'] == 'A' and c['href'] == EXPECTED_URLS[c['name']], f'{label}: href {c["name"]} → {EXPECTED_URLS[c["name"]]}')
                 t.ok(c['target'] == '_blank' and 'noopener' in (c['rel'] or '') and 'noreferrer' in (c['rel'] or ''), f'{label}: target/rel — {c["name"]}')
@@ -258,7 +294,31 @@ for ic in ['/icon-192.png', '/icon-512.png', '/icon-maskable-512.png', '/apple-t
     st, hdr, raw = fetch(ic)
     t.ok(st == 200 and hdr.get('Content-Type', '').startswith('image/png') and raw[:8] == b'\x89PNG\r\n\x1a\n' and len(raw) > 500, f'아이콘 200 PNG: {ic}')
 st, hdr, raw = fetch('/sw.js')
-t.ok(st == 200 and b'haebollag-work-v7' in raw and b'haebollag-work-v6' not in raw, 'sw.js 200 · 캐시 v7')
+t.ok(st == 200 and b'haebollag-work-v8' in raw and b'haebollag-work-v7' not in raw, 'sw.js 200 · 캐시 v8')
+for p in PAPER_IMGS + CLAY_IMGS:
+    t.ok(p in raw.decode('utf-8'), f'sw.js SHELL 캐시 목록에 {p}')
+
+# 종이 크래프트 8종 · 클레이 6종 에셋 파일 검사 (256×256 WebP, 깨짐 0)
+from io import BytesIO
+from PIL import Image
+t.ok(len(PAPER_IMGS) == 8 and len(CLAY_IMGS) == 6, '에셋 기대 수: 종이 크래프트 8 + 클레이 6')
+for p in PAPER_IMGS + CLAY_IMGS:
+    st, hdr, raw = fetch(p)
+    ok = st == 200 and raw[:4] == b'RIFF' and raw[8:12] == b'WEBP'
+    dim = None
+    try:
+        im = Image.open(BytesIO(raw)); dim = im.size; im.verify()
+    except Exception as e:
+        ok = False
+    t.ok(ok and dim == (256, 256) and len(raw) > 2000, f'에셋 200 WebP 256×256: {p} (dim={dim}, {len(raw)}B)')
+t.ok("\"/assets/*\"" in open(os.path.join(ROOT, 'staticwebapp.config.json'), encoding='utf-8').read(), 'config: /assets/* 라우트 존재')
+t.ok('webp' in ' '.join(sw_cfg['navigationFallback']['exclude']), 'config: navigationFallback exclude에 webp')
+t.ok(any(r['route'] == '/assets/*' and 'max-age' in r.get('headers', {}).get('cache-control', '') for r in sw_cfg['routes']), 'config: /assets/* 캐시 헤더')
+
+# apps.json의 img 값 14개가 모두 EXPECTED_IMGS와 일치
+_app_objs = [g['main'] for g in apps_json['groups']] + [a for g in apps_json['groups'] for a in g['apps']]
+t.ok(all(a.get('img') == EXPECTED_IMGS[a['name']] for a in _app_objs), 'apps.json: 카드 14개 img 필드 일치')
+t.ok(all(a.get('icon') for a in _app_objs), 'apps.json: 기존 icon(이모지) 필드 유지 — img 없을 때 폴백')
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(headless=True)
@@ -314,6 +374,7 @@ with sync_playwright() as pw:
     }""")
     t.ok(any('haebollag-work' in k for k in cinfo['keys']), 'SW 캐시 이름 haebollag-work')
     t.ok('/index.html' in cinfo['ks'] and '/apps.json' in cinfo['ks'], 'SW 캐시에 index.html·apps.json')
+    t.ok(all(p in cinfo['ks'] for p in PAPER_IMGS + CLAY_IMGS), 'SW 캐시에 종이 크래프트 8 + 클레이 6 에셋')
     t.ok(not any(k.startswith('http') for k in cinfo['ks']), 'SW 캐시는 same-origin만')
 
     # ── S1c. 오프라인 재방문: 캐시로 렌더
@@ -322,6 +383,8 @@ with sync_playwright() as pw:
     page.reload(wait_until='domcontentloaded')
     wait_cards(page)
     t.ok(page.locator('#app .card').count() == TOTAL_CARDS, f'오프라인에서도 카드 {TOTAL_CARDS}개 렌더(캐시)')
+    off_imgs = page.evaluate("() => [...document.querySelectorAll('#app .icon img')].map(i => i.complete && i.naturalWidth > 0)")
+    t.ok(len(off_imgs) == TOTAL_CARDS and all(off_imgs), f'오프라인에서도 이미지 아이콘 {TOTAL_CARDS}개 로드(캐시)')
     ctx.set_offline(False)
 
     # ── S1d. PWA 설치 버튼
@@ -358,7 +421,7 @@ with sync_playwright() as pw:
     t.ok(ink == 'rgb(242, 232, 217)', f'다크 글자색 (실제 {ink})')
     t.ok(page.locator('#app .card').count() == TOTAL_CARDS, f'다크: 카드 {TOTAL_CARDS}개')
     dark_data = cards_data(page)
-    check_group_data(dark_data, '390 다크')
+    check_group_data(dark_data, '390 다크', light=False)
     page.screenshot(path=os.path.join(PREVIEW, 'local_grouped_mobile_dark_390x844.png'))
     ctx.close()
 
@@ -406,6 +469,8 @@ with sync_playwright() as pw:
     t.ok(page.locator('#app .group[data-group="extra"] .card.main').count() == 1, '새 그룹 메인 카드 1줄 → 강조 카드 자동 생성')
     t.ok(page.locator('#app a.card[href="https://job.example.kr"]').count() == 1, '새 그룹 하위 앱 1줄 → 카드 자동 생성')
     t.ok(page.locator('#app .group[data-group="legacy"] .card').count() == 1, '메인 없는 옛 형식 그룹도 렌더')
+    new_icon = page.locator('#app a.card[href="https://new.example.kr"] .icon')
+    t.ok(new_icon.inner_text().strip() == '🗓️' and new_icon.locator('img').count() == 0 and new_icon.get_attribute('class').find('has-img') < 0, 'img 없는 앱은 기존 이모지로 폴백')
     ov = overflow(page)
     t.ok(ov['docOver'] <= 0, f'1줄 추가 후 가로 넘침 0px (docOver={ov["docOver"]})')
     ctx.close()

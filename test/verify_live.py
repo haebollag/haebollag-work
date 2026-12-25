@@ -92,6 +92,18 @@ for ic in ['/icon-192.png', '/icon-512.png', '/icon-maskable-512.png', '/apple-t
     st, h, b = get(ic)
     t.ok(st == 200 and b[:8] == b'\x89PNG\r\n\x1a\n', f'{ic} 200 PNG')
 
+# 종이 크래프트 8종 · 클레이 6종 에셋: 무손실 일치 + webp MIME + 캐시 헤더
+LIVE_IMGS = ['/assets/paper-homepage.webp', '/assets/paper-approval.webp', '/assets/paper-stock.webp', '/assets/paper-monday-memo.webp',
+             '/assets/paper-monday.webp', '/assets/paper-drive.webp', '/assets/paper-finance.webp', '/assets/paper-hr.webp',
+             '/assets/clay-portal.webp', '/assets/clay-bus.webp', '/assets/clay-calendar.webp', '/assets/clay-apply.webp', '/assets/clay-issue.webp', '/assets/clay-pay.webp']
+for p in LIVE_IMGS:
+    st, h, b = get(p)
+    hl = {k.lower(): v for k, v in h.items()}
+    local = open(os.path.join(ROOT, p.lstrip('/')), 'rb').read()
+    t.ok(st == 200 and b == local and b[:4] == b'RIFF', f'라이브 {p} 200 · 로컬과 바이트 일치 ({len(b)}B)')
+    t.ok(hl.get('content-type', '').startswith('image/webp'), f'라이브 {p} content-type {hl.get("content-type")}')
+    t.ok('max-age' in hl.get('cache-control', ''), f'라이브 {p} cache-control {hl.get("cache-control")}')
+
 st, h, b = get('/apps.json')
 apps = json.loads(b)
 t.ok([g['title'] for g in apps['groups']] == ['haebollag.com', 'jin-an.kr'], '라이브 apps.json 도메인 그룹 2개 (haebollag.com · jin-an.kr)')
@@ -154,6 +166,15 @@ with sync_playwright() as pw:
     t.ok(ov <= 0, f'라이브 390 가로 넘침 0px (실제 {ov})')
     cols = page.evaluate("() => [...document.querySelectorAll('#app .subs .grid')].map(g => getComputedStyle(g).gridTemplateColumns.split(' ').length)")
     t.ok(cols == [2, 2], f'라이브 390 하위 앱 그리드 2열 (실제 {cols})')
+    # 이미지 아이콘 14개(종이 크래프트 8 + 클레이 6) 로드·깨짐 0
+    imgs = page.evaluate("() => [...document.querySelectorAll('#app .card')].map(c => { const m = c.querySelector('.icon img'); return { name: c.querySelector('h3').textContent, src: m ? m.getAttribute('src') : null, ok: !!(m && m.complete && m.naturalWidth === 256), hasImg: !!(c.querySelector('.icon') && c.querySelector('.icon').classList.contains('has-img')), text: c.querySelector('.icon').textContent, op: m ? parseFloat(getComputedStyle(m).opacity) : null }; })")
+    t.ok(len(imgs) == TOTAL_CARDS and all(i['ok'] for i in imgs), f'라이브 이미지 아이콘 {TOTAL_CARDS}개 로드 256px (실패: {[(i["name"], i["src"]) for i in imgs if not i["ok"]]})')
+    t.ok(all(i['hasImg'] and i['src'] and i['src'].startswith('/assets/') and i['text'] == '' for i in imgs), '라이브 카드 14개 모두 has-img 타일 + 이모지 텍스트 없음')
+    soon_ops = [i['op'] for i in imgs if i['name'] in ('재무', '인사')]
+    t.ok(len(soon_ops) == 2 and all(abs(o - 0.72) <= 0.02 for o in soon_ops), f'라이브 준비 중 카드 이미지 톤다운 opacity≈0.72 {soon_ops}')
+    t.ok(all(i['op'] == 1 for i in imgs if i['name'] not in ('재무', '인사')), '라이브 링크 카드 이미지 opacity 1')
+    page.wait_for_timeout(200)
+    page.screenshot(path=os.path.join(PREVIEW, 'live_work_papercraft_mobile.png'))
     # SW
     page.evaluate("() => navigator.serviceWorker.ready")
     page.reload(wait_until='load')
@@ -185,6 +206,9 @@ with sync_playwright() as pw:
     t.ok(cols == [5, 5], f'라이브 1280 하위 앱 그리드 5열 (실제 {cols})')
     page.wait_for_timeout(300)
     page.screenshot(path=os.path.join(PREVIEW, 'live_work_grouped_desktop.png'))
+    dimgs = page.evaluate("() => [...document.querySelectorAll('#app .icon img')].map(i => i.complete && i.naturalWidth === 256)")
+    t.ok(len(dimgs) == TOTAL_CARDS and all(dimgs), f'라이브 1280 이미지 아이콘 {TOTAL_CARDS}개 로드')
+    page.screenshot(path=os.path.join(PREVIEW, 'live_work_papercraft_desktop.png'), full_page=True)
     t.ok(page.locator('#app .card.soon').count() == TOTAL_SOON, f'라이브 1280 준비 중 카드 {TOTAL_SOON}개')
     page.locator('#app .group[data-group="haebollag"]').screenshot(path=os.path.join(PREVIEW, 'live_work_finance_hr_soon_desktop.png'))
     page.screenshot(path=os.path.join(PREVIEW, 'live_work_all_live.png'), full_page=True)
