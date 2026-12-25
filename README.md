@@ -68,9 +68,10 @@ GitHub `haebollag/haebollag-work` → Azure Static Web Apps `haebollag-work` →
 - 진안 구인·지원(apply)·진안 현안 추적(issue) 라이브 연결(2026-12-26 04:38): 커밋 `1507bd2` · Actions `51837745112` 성공 · `apply.jin-an.kr`·`issue.jin-an.kr` 200 확인 · 로컬 393 PASS / 0 FAIL · 라이브 42 PASS / 0 FAIL · 라이브 카드 `a.card[href="https://apply.jin-an.kr"]`·`a.card[href="https://issue.jin-an.kr"]`, 준비 중 배지 없음(준비 중은 진안 포털 1개만) · 스크린샷 `preview/live_work_apply_issue_live.png` (390×844), `preview/live_work_apply_issue_live_desktop.png` (1280×800) · monday.com `해볼락 사무국` 보드 ID 2943672236·2943792407 완료 처리(할 일 13→11, 완료함 17) · `preview/monday-apply-issue-completed.png`
 - 진안 포털(jin-an.kr) 라이브 연결(2026-12-26 05:12): 커밋 `6d5b1a0` · Actions `51841142734` 성공 · `jin-an.kr` 200 확인 · 로컬 394 PASS / 0 FAIL · 라이브 46 PASS / 0 FAIL · 진안 포털 메인 카드 `a.card.main[href="https://jin-an.kr"]`, 준비 중 배지 0개(전 앱 12개 라이브) · 스크린샷 `preview/live_work_all_live.png` (1280×882 full page), `preview/live_work_grouped_mobile.png` (390×844), `preview/live_work_grouped_desktop.png` (1280×800) · monday.com `해볼락 사무국` 보드 ID 2943684945 완료 처리(할 일 11→10, 완료함 17→18) · `preview/monday-portal-completed.png`
 - 진안 그룹 순서 변경(2026-12-26 07:43): `빠망아 도와줘!`를 진안 그룹 맨 아래로 재배치(진안 버스 → 진안 달력 → 진안 구인·지원 → 진안 현안 추적 → 빠망아 도와줘!) · 커밋 `4b9c533` · Actions `51859258377` 성공 · 로컬 394 PASS / 0 FAIL · 라이브 49 PASS / 0 FAIL · 스크린샷 `preview/live_work_jinan_reordered.png` (390×844)
+- 재무·인사 ‘준비 중’ 카드 2장 추가(2026-12-26 07:52): haebollag 그룹 하위 앱 끝에 `재무`(💰, 매출·매입 · 자금 흐름 · 손익 결산)·`인사`(👥, 직원 정보 · 4대 보험 · 급여 대장) `"status": "soon"` 카드 추가, 기존 5개·jin-an 그룹 순서 불변 · 커밋 `b3d2e76` · Actions `51860074572` 성공 · 로컬 433 PASS / 0 FAIL · 라이브 57 PASS / 0 FAIL (카드 14 = 링크 12 + 준비 중 2) · 스크린샷 `preview/live_work_finance_hr_soon.png` (390×844), `preview/live_work_finance_hr_soon_mobile_full.png`, `preview/live_work_finance_hr_soon_desktop.png` · monday.com `해볼락 사무국` 보드 할 일 10→12 (ID 2943955756 재무, 2943928260 인사) · `preview/monday-finance-hr-added.png`
 
 ## 로컬 검증 결과
-- `test/run.log` → 394 PASS / 0 FAIL
+- `test/run.log` → 433 PASS / 0 FAIL
 
 ## 배포 절차 요약
 1. GitHub `haebollag/haebollag-work`(public) 생성 → pickle GitHub App에 이 저장소 1개만 추가 → 초기 커밋 푸시
