@@ -26,6 +26,8 @@
 | 📝 먼데이 메모장 | https://monday.haebollag.com | 내 작업 메모장 · PWA |
 | 📊 monday.com | https://haebollags-team.monday.com | 전체 보드·일정 |
 | 📁 Google 공유 드라이브 | https://drive.google.com/drive/folders/0ADX3LjeiH5zqUk9PVA | Haebollag 공유 드라이브 (Drive API `drives`로 확인한 공유 드라이브 ID) |
+| 💰 재무 **(준비 중)** | — (`"status": "soon"`) | 매출·매입 · 자금 흐름 · 손익 결산 |
+| 👥 인사 **(준비 중)** | — (`"status": "soon"`) | 직원 정보 · 4대 보험 · 급여 대장 |
 
 ### jin-an.kr — 진안 주민용 로컬 앱
 | 카드 | 주소 | 설명 |
@@ -48,7 +50,7 @@
 ```bash
 cd test && LD_LIBRARY_PATH=/workspace/.local/sysroot/usr/lib/x86_64-linux-gnu python3 test_verify.py
 ```
-(검증 항목: 390×844 라이트/다크, 1280×800, 가로 넘침 0px, 콘솔/페이지 오류 0, 도메인 2그룹 메인 카드 → 하위 앱 위계·순서·링크 URL 정확성, 카드 12개 전부 표시, manifest/아이콘, SW 등록·제어·오프라인, 설치 버튼, apps.json 1줄 추가 확장성, 오류→재시도)
+(검증 항목: 390×844 라이트/다크, 1280×800, 가로 넘침 0px, 콘솔/페이지 오류 0, 도메인 2그룹 메인 카드 → 하위 앱 위계·순서·링크 URL 정확성, 카드 14개(링크 12 · 준비 중 2) 전부 표시, manifest/아이콘, SW 등록·제어·오프라인, 설치 버튼, apps.json 1줄 추가 확장성, 오류→재시도)
 
 ## 배포
 GitHub `haebollag/haebollag-work` → Azure Static Web Apps `haebollag-work` → Squarespace DNS `work` CNAME → `https://work.haebollag.com`

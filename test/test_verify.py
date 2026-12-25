@@ -2,7 +2,7 @@
 """해볼락 업무 포털 로컬 검증 — 로컬 HTTP 서버 + Playwright.
 검증: 390×844 라이트/다크, 1280×800, 가로 넘침 0px, 콘솔/페이지 오류 0,
 도메인 2그룹(haebollag.com · jin-an.kr) 메인 카드 → 하위 앱 위계·순서·링크 URL 정확성,
-카드 12개 전부 표시(숨김 0), manifest/SW(네트워크 우선·오프라인), PWA 설치 버튼,
+카드 14개(링크 12 · 준비 중 2) 전부 표시(숨김 0), manifest/SW(네트워크 우선·오프라인), PWA 설치 버튼,
 apps.json 1줄 추가 확장성, 오류/재시도 상태."""
 import json, os, sys, threading, functools, time, urllib.request, re, hashlib
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
@@ -17,7 +17,7 @@ BASE = f'http://127.0.0.1:{PORT}'
 # 도메인 2그룹: (id, 도메인 제목, 부제, 메인 카드, 하위 앱 순서)
 EXPECTED_GROUPS = [
     ('haebollag', 'haebollag.com', '해볼락 사내·홈페이지', '해볼락 홈페이지',
-     ['내부결재', '재고 관리', '먼데이 메모장', 'monday.com', 'Google 공유 드라이브']),
+     ['내부결재', '재고 관리', '먼데이 메모장', 'monday.com', 'Google 공유 드라이브', '재무', '인사']),
     ('jin-an', 'jin-an.kr', '진안 주민용 로컬 앱', '진안 포털',
      ['진안 버스', '진안 달력', '진안 구인·지원', '진안 현안 추적', '빠망아 도와줘!']),
 ]
@@ -42,6 +42,8 @@ EXPECTED_DESCS = {
     '먼데이 메모장': '내 작업 메모장 · PWA',
     'monday.com': '전체 보드·일정',
     'Google 공유 드라이브': 'Haebollag 공유 드라이브',
+    '재무': '매출·매입 · 자금 흐름 · 손익 결산',
+    '인사': '직원 정보 · 4대 보험 · 급여 대장',
     '진안 포털': 'jin-an.kr · 진안 주민용 웹앱 통합 허브',
     '진안 버스': '진안군 버스 시간표',
     '빠망아 도와줘!': '빠망카드 가맹점 찾기 · 466곳',
@@ -49,13 +51,13 @@ EXPECTED_DESCS = {
     '진안 구인·지원': '구인공고 · 지원사업 마감 D-day',
     '진안 현안 추적': '공식 기록·보도 출처 타임라인',
 }
-EXPECTED_SOON = set()
+EXPECTED_SOON = {'재무', '인사'}
 EXPECTED_LINKS = {'해볼락 홈페이지', '내부결재', '재고 관리', '먼데이 메모장', 'monday.com',
                   'Google 공유 드라이브', '진안 포털', '진안 버스', '빠망아 도와줘!', '진안 달력',
                   '진안 구인·지원', '진안 현안 추적'}
-TOTAL_CARDS = 12   # (메인 2 + 하위 5+5)
+TOTAL_CARDS = 14   # (메인 2 + 하위 7+5, 그중 준비 중 2)
 TOTAL_LINKS = 12
-TOTAL_SOON = 0
+TOTAL_SOON = 2
 
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -199,9 +201,12 @@ t.ok([g['subtitle'] for g in apps_json['groups']] == [g[2] for g in EXPECTED_GRO
 t.ok([g['main']['name'] for g in apps_json['groups']] == [g[3] for g in EXPECTED_GROUPS], 'apps.json: 메인 카드 해볼락 홈페이지 · 진안 포털')
 t.ok(apps_json['groups'][0]['main']['url'] == 'https://www.haebollag.com', 'apps.json: 메인 해볼락 홈페이지 url')
 t.ok(apps_json['groups'][1]['main'].get('status') is None and apps_json['groups'][1]['main'].get('url') == 'https://jin-an.kr', 'apps.json: 진안 포털은 열린 링크(jin-an.kr)')
-t.ok(sum(1 for g in apps_json['groups'] for a in [g['main']] + g['apps'] if a.get('status') == 'soon' or not a.get('url')) == 0, 'apps.json: status soon 0개 (전 카드 열린 링크 12개)')
-t.ok([len(g['apps']) for g in apps_json['groups']] == [5, 5], 'apps.json: 하위 앱 5·5')
+t.ok(sum(1 for g in apps_json['groups'] for a in [g['main']] + g['apps'] if a.get('status') == 'soon' or not a.get('url')) == 2, 'apps.json: status soon 2개 (열린 링크 12개)')
+t.ok([len(g['apps']) for g in apps_json['groups']] == [7, 5], 'apps.json: 하위 앱 7·5')
 t.ok([a['name'] for a in apps_json['groups'][0]['apps']] == EXPECTED_GROUPS[0][4], 'apps.json: haebollag 하위 앱 순서')
+t.ok([(a['name'], a.get('status'), a.get('url')) for a in apps_json['groups'][0]['apps'][-2:]] == [('재무', 'soon', None), ('인사', 'soon', None)], 'apps.json: haebollag 끝에 준비 중 재무·인사 (url 없음)')
+t.ok([a['desc'] for a in apps_json['groups'][0]['apps'][-2:]] == [EXPECTED_DESCS['재무'], EXPECTED_DESCS['인사']], 'apps.json: 재무·인사 desc 문구 일치')
+t.ok([a['name'] for a in apps_json['groups'][0]['apps'][-2:]] == ['재무', '인사'] and apps_json['groups'][1]['apps'][-1]['name'] == '빠망아 도와줘!', 'apps.json: jin-an 그룹 순서는 그대로 (마지막 빠망아 도와줘!)')
 t.ok([a['name'] for a in apps_json['groups'][1]['apps']] == EXPECTED_GROUPS[1][4], 'apps.json: jin-an 하위 앱 순서')
 t.ok([a['name'] for a in apps_json['groups'][1]['apps'] if a.get('status') == 'soon'] == [], 'apps.json: jin-an 하위 앱 status soon 0개')
 t.ok(apps_json['groups'][1]['apps'][2].get('status') is None and apps_json['groups'][1]['apps'][2].get('url') == 'https://apply.jin-an.kr', 'apps.json: 진안 구인·지원은 열린 링크(apply.jin-an.kr)')
@@ -211,7 +216,7 @@ t.ok(apps_json['groups'][1]['apps'][0].get('status') is None and apps_json['grou
 t.ok(apps_json['groups'][1]['apps'][4].get('url') == 'https://pay.jin-an.kr' and apps_json['groups'][1]['apps'][-1]['name'] == '빠망아 도와줘!', 'apps.json: 빠망아 도와줘! pay.jin-an.kr (맨 마지막)')
 
 app_lines = [l for l in open(os.path.join(ROOT, 'apps.json'), encoding='utf-8').read().splitlines() if '"name"' in l]
-t.ok(len(app_lines) == 12, f'apps.json: 앱 1개 = 1줄 (메인 2 + 하위 10 = 12줄, 실제 {len(app_lines)})')
+t.ok(len(app_lines) == 14, f'apps.json: 앱 1개 = 1줄 (메인 2 + 하위 12 = 14줄, 실제 {len(app_lines)})')
 one_line_ok = True
 for l in app_lines:
     s = l.strip()
@@ -253,7 +258,7 @@ for ic in ['/icon-192.png', '/icon-512.png', '/icon-maskable-512.png', '/apple-t
     st, hdr, raw = fetch(ic)
     t.ok(st == 200 and hdr.get('Content-Type', '').startswith('image/png') and raw[:8] == b'\x89PNG\r\n\x1a\n' and len(raw) > 500, f'아이콘 200 PNG: {ic}')
 st, hdr, raw = fetch('/sw.js')
-t.ok(st == 200 and b'haebollag-work-v6' in raw and b'haebollag-work-v5' not in raw, 'sw.js 200 · 캐시 v6')
+t.ok(st == 200 and b'haebollag-work-v7' in raw and b'haebollag-work-v6' not in raw, 'sw.js 200 · 캐시 v7')
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(headless=True)

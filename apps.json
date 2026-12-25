@@ -10,7 +10,9 @@
         { "name": "재고 관리", "desc": "완제품·원자재·위탁·월말정산 · PWA", "url": "https://stock.haebollag.com", "icon": "📦", "tint": "green" },
         { "name": "먼데이 메모장", "desc": "내 작업 메모장 · PWA", "url": "https://monday.haebollag.com", "icon": "📝", "tint": "amber" },
         { "name": "monday.com", "desc": "전체 보드·일정", "url": "https://haebollags-team.monday.com", "icon": "📊", "tint": "rose" },
-        { "name": "Google 공유 드라이브", "desc": "Haebollag 공유 드라이브", "url": "https://drive.google.com/drive/folders/0ADX3LjeiH5zqUk9PVA", "icon": "📁", "tint": "yellow" }
+        { "name": "Google 공유 드라이브", "desc": "Haebollag 공유 드라이브", "url": "https://drive.google.com/drive/folders/0ADX3LjeiH5zqUk9PVA", "icon": "📁", "tint": "yellow" },
+        { "name": "재무", "desc": "매출·매입 · 자금 흐름 · 손익 결산", "status": "soon", "icon": "💰", "tint": "green" },
+        { "name": "인사", "desc": "직원 정보 · 4대 보험 · 급여 대장", "status": "soon", "icon": "👥", "tint": "violet" }
       ]
     },
     {
