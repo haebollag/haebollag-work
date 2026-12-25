@@ -122,7 +122,7 @@ def build_sheet(paper):
     font = ImageFont.truetype('/usr/share/fonts/pickle-hwp/NotoSansCJKkr-Regular.ttf', 15)
     small = ImageFont.truetype('/usr/share/fonts/pickle-hwp/NotoSansCJKkr-Regular.ttf', 12)
     items = [(n, p, LABELS[n]) for n, p in paper]
-    clay = ['(진안 포털)', '진안 버스', '진안 달력', '진안 구인·지원', '진안 현안 추적', '빠망아 도와줘!']
+    clay = ['(진안 포털)', '진안 버스', '진안 달력', '진안 구인·지원', '진안 현안 따라가기', '빠망아 도와줘!']
     clay_files = ['clay-portal', 'clay-bus', 'clay-calendar', 'clay-apply', 'clay-issue', 'clay-pay']
     items += [(f, os.path.join(ASSETS, f + '.webp'), f + ' · ' + c) for f, c in zip(clay_files, clay)]
     cols, tile, gap, lab = 7, 200, 14, 40

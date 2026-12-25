@@ -24,7 +24,7 @@
         { "name": "진안 버스", "desc": "진안군 버스 시간표", "url": "https://bus.jin-an.kr", "icon": "🚌", "tint": "teal", "img": "/assets/clay-bus.webp" },
         { "name": "진안 달력", "desc": "진안 행사·교육·주민참여", "url": "https://calendar.jin-an.kr", "icon": "📅", "tint": "sand", "img": "/assets/clay-calendar.webp" },
         { "name": "진안 구인·지원", "desc": "구인공고 · 지원사업 마감 D-day", "url": "https://apply.jin-an.kr", "icon": "💼", "tint": "sand", "img": "/assets/clay-apply.webp" },
-        { "name": "진안 현안 추적", "desc": "공식 기록·보도 출처 타임라인", "url": "https://issue.jin-an.kr", "icon": "🔎", "tint": "violet", "img": "/assets/clay-issue.webp" },
+        { "name": "진안 현안 따라가기", "desc": "공식 기록·보도 출처 타임라인", "url": "https://issue.jin-an.kr", "icon": "🔎", "tint": "violet", "img": "/assets/clay-issue.webp" },
         { "name": "빠망아 도와줘!", "desc": "빠망카드 가맹점 찾기 · 466곳", "url": "https://pay.jin-an.kr", "icon": "💳", "tint": "rose", "img": "/assets/clay-pay.webp" }
       ]
     }

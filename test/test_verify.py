@@ -20,7 +20,7 @@ EXPECTED_GROUPS = [
     ('haebollag', 'haebollag.com', '해볼락 사내·홈페이지', '해볼락 홈페이지',
      ['내부결재', '재고 관리', '먼데이 메모장', 'monday.com', 'Google 공유 드라이브', '재무', '인사']),
     ('jin-an', 'jin-an.kr', '진안 주민용 로컬 앱', '진안 포털',
-     ['진안 버스', '진안 달력', '진안 구인·지원', '진안 현안 추적', '빠망아 도와줘!']),
+     ['진안 버스', '진안 달력', '진안 구인·지원', '진안 현안 따라가기', '빠망아 도와줘!']),
 ]
 EXPECTED_URLS = {
     '해볼락 홈페이지': 'https://www.haebollag.com',
@@ -34,7 +34,7 @@ EXPECTED_URLS = {
     '빠망아 도와줘!': 'https://pay.jin-an.kr',
     '진안 달력': 'https://calendar.jin-an.kr',
     '진안 구인·지원': 'https://apply.jin-an.kr',
-    '진안 현안 추적': 'https://issue.jin-an.kr',
+    '진안 현안 따라가기': 'https://issue.jin-an.kr',
 }
 EXPECTED_DESCS = {
     '해볼락 홈페이지': '조합 소개 · 로컬 앱',
@@ -50,7 +50,7 @@ EXPECTED_DESCS = {
     '빠망아 도와줘!': '빠망카드 가맹점 찾기 · 466곳',
     '진안 달력': '진안 행사·교육·주민참여',
     '진안 구인·지원': '구인공고 · 지원사업 마감 D-day',
-    '진안 현안 추적': '공식 기록·보도 출처 타임라인',
+    '진안 현안 따라가기': '공식 기록·보도 출처 타임라인',
 }
 EXPECTED_SOON = {'재무', '인사'}
 # 카드별 이미지 아이콘 (종이 크래프트 8종 + 클레이 6종) — 이모지 대신 표시
@@ -67,14 +67,14 @@ EXPECTED_IMGS = {
     '진안 버스': '/assets/clay-bus.webp',
     '진안 달력': '/assets/clay-calendar.webp',
     '진안 구인·지원': '/assets/clay-apply.webp',
-    '진안 현안 추적': '/assets/clay-issue.webp',
+    '진안 현안 따라가기': '/assets/clay-issue.webp',
     '빠망아 도와줘!': '/assets/clay-pay.webp',
 }
 PAPER_IMGS = [v for k, v in EXPECTED_IMGS.items() if '/paper-' in v]
 CLAY_IMGS = [v for k, v in EXPECTED_IMGS.items() if '/clay-' in v]
 EXPECTED_LINKS = {'해볼락 홈페이지', '내부결재', '재고 관리', '먼데이 메모장', 'monday.com',
                   'Google 공유 드라이브', '진안 포털', '진안 버스', '빠망아 도와줘!', '진안 달력',
-                  '진안 구인·지원', '진안 현안 추적'}
+                  '진안 구인·지원', '진안 현안 따라가기'}
 TOTAL_CARDS = 14   # (메인 2 + 하위 7+5, 그중 준비 중 2)
 TOTAL_LINKS = 12
 TOTAL_SOON = 2
@@ -250,7 +250,7 @@ t.ok([a['name'] for a in apps_json['groups'][0]['apps'][-2:]] == ['재무', '인
 t.ok([a['name'] for a in apps_json['groups'][1]['apps']] == EXPECTED_GROUPS[1][4], 'apps.json: jin-an 하위 앱 순서')
 t.ok([a['name'] for a in apps_json['groups'][1]['apps'] if a.get('status') == 'soon'] == [], 'apps.json: jin-an 하위 앱 status soon 0개')
 t.ok(apps_json['groups'][1]['apps'][2].get('status') is None and apps_json['groups'][1]['apps'][2].get('url') == 'https://apply.jin-an.kr', 'apps.json: 진안 구인·지원은 열린 링크(apply.jin-an.kr)')
-t.ok(apps_json['groups'][1]['apps'][3].get('status') is None and apps_json['groups'][1]['apps'][3].get('url') == 'https://issue.jin-an.kr', 'apps.json: 진안 현안 추적은 열린 링크(issue.jin-an.kr)')
+t.ok(apps_json['groups'][1]['apps'][3].get('status') is None and apps_json['groups'][1]['apps'][3].get('url') == 'https://issue.jin-an.kr', 'apps.json: 진안 현안 따라가기는 열린 링크(issue.jin-an.kr)')
 t.ok(apps_json['groups'][1]['apps'][1].get('status') is None and apps_json['groups'][1]['apps'][1].get('url') == 'https://calendar.jin-an.kr', 'apps.json: 진안 달력은 열린 링크(calendar.jin-an.kr)')
 t.ok(apps_json['groups'][1]['apps'][0].get('status') is None and apps_json['groups'][1]['apps'][0].get('url') == 'https://bus.jin-an.kr', 'apps.json: 진안 버스는 열린 링크')
 t.ok(apps_json['groups'][1]['apps'][4].get('url') == 'https://pay.jin-an.kr' and apps_json['groups'][1]['apps'][-1]['name'] == '빠망아 도와줘!', 'apps.json: 빠망아 도와줘! pay.jin-an.kr (맨 마지막)')
@@ -298,7 +298,7 @@ for ic in ['/icon-192.png', '/icon-512.png', '/icon-maskable-512.png', '/apple-t
     st, hdr, raw = fetch(ic)
     t.ok(st == 200 and hdr.get('Content-Type', '').startswith('image/png') and raw[:8] == b'\x89PNG\r\n\x1a\n' and len(raw) > 500, f'아이콘 200 PNG: {ic}')
 st, hdr, raw = fetch('/sw.js')
-t.ok(st == 200 and b'haebollag-work-v9' in raw and b'haebollag-work-v8' not in raw, 'sw.js 200 · 캐시 v9')
+t.ok(st == 200 and b'haebollag-work-v10' in raw and b'haebollag-work-v9' not in raw, 'sw.js 200 · 캐시 v10')
 for p in PAPER_IMGS + CLAY_IMGS + [LOGO_IMG]:
     t.ok(p in raw.decode('utf-8'), f'sw.js SHELL 캐시 목록에 {p}')
 
