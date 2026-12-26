@@ -12,7 +12,7 @@
   - `main`이 없는 옛 형식 그룹(`apps`만 있는 그룹)도 그대로 렌더됩니다.
 - `manifest.json`, `sw.js` — PWA(설치 가능). 서비스워커는 **네트워크 우선**, 오프라인일 때만 캐시 사용(같은 출처 GET만).
 - `staticwebapp.config.json` — Azure Static Web Apps 설정(CSP `default-src 'self'`·`connect-src 'self'`, HSTS·nosniff·DENY, `index.html`·`apps.json`·`manifest.json` no-cache, `sw.js` no-store).
-- `make_logo_icons.py` → `assets/logo-work.webp`(상단 로고 · 왼쪽 절반 종이 정리함), `assets/clay-portal.webp`(진안 포털 메인 카드 · 오른쪽 절반 마이산 마을집), `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`, `favicon-32.png` (Pillow 직접 렌더링 · 제미나이 별 워터마크 클린업 · 배경 평탄화, 외부 이미지 API 미사용). 이전 `make_icons.py`(다크 사각 4타일)는 지금 미사용
+- `make_logo_icons.py` → `assets/logo-work.webp`(상단 로고 · 왼쪽 절반 종이 정리함), `assets/clay-portal.webp`(진안 포털 메인 카드 · 오른쪽 절반 마이산 마을집), `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`, `favicon-32.png`, `favicon-16.png`, `favicon.ico`(16/32/48 ICO) (Pillow 직접 렌더링 · 제미나이 별 워터마크 클린업 · 배경 평탄화, 외부 이미지 API 미사용). 이전 `make_icons.py`(다크 사각 4타일)는 지금 미사용
   - 원본 `attachments/2026-12-26/photo-ff73d87b5ebc43838bbaf4dfa4ac5e62.jpg`(1408×704, 2:1) · 로고 크롭 왼쪽 절반 x=103 y=110 한 변 500, 배경 `#f6efe2` · 진안 포털 카드 크롭 오른쪽 절반 x=808 y=111 한 변 500, 배경 `#F6F2E6` · 워터마크(x 1264~1308 · y 561~608) 잔여 편차>7 픽셀 625 → 0 · maskable 여백 13.5%(원형 세이프존 안에 내용 반지름 203.1 < 204.8)
 - `test/test_verify.py` — 로컬 HTTP 서버 + Playwright 검증 · `test/verify_live.py` — 라이브 검증 · `test/run.log`, `test/live.log`
 - `preview/` — 로컬·라이브 스크린샷
@@ -72,9 +72,11 @@ GitHub `haebollag/haebollag-work` → Azure Static Web Apps `haebollag-work` →
 - 재무·인사 ‘준비 중’ 카드 2장 추가(2026-12-26 07:52): haebollag 그룹 하위 앱 끝에 `재무`(💰, 매출·매입 · 자금 흐름 · 손익 결산)·`인사`(👥, 직원 정보 · 4대 보험 · 급여 대장) `"status": "soon"` 카드 추가, 기존 5개·jin-an 그룹 순서 불변 · 커밋 `b3d2e76` · Actions `51860074572` 성공 · 로컬 433 PASS / 0 FAIL · 라이브 57 PASS / 0 FAIL (카드 14 = 링크 12 + 준비 중 2) · 스크린샷 `preview/live_work_finance_hr_soon.png` (390×844), `preview/live_work_finance_hr_soon_mobile_full.png`, `preview/live_work_finance_hr_soon_desktop.png` · monday.com `해볼락 사무국` 보드 할 일 10→12 (ID 2943955756 재무, 2943928260 인사) · `preview/monday-finance-hr-added.png`
 - 이름 통일(2026-12-26): jin-an 그룹 `issue` 카드 이름을 **`진안 현안 따라가기`**로 바꿈(apps.json) · sw 캐시 **v10** · feat `6f7b8da` · Actions `51866968598` 성공 · 로컬 730 PASS / 라이브 134 PASS · 카드 이름 390에서 1줄·말줄임 없음 검사 추가 · 스크린샷 `preview/live_work_renamed_mobile.png` (390×844)
 - 상단 로고·PWA 아이콘·진안 포털 카드 교체(2026-12-26 08:35): 상단 로고를 2×2 SVG에서 `assets/logo-work.webp` 라운드 쿠션 타일(모바일 46px · PC 52px, 다크 brightness .92)로, PWA 아이콘 5종도 종이 정리함으로 교체(maskable 여백 13.5% + 원형 세이프존) · 진안 포털 메인 카드 `assets/clay-portal.webp`를 마이산 마을집(오른쪽 절반 · 워터마크 클린업)으로 바꿔 진안 달력과 겹침 제거 · sw 캐시 **v9** · feat `cd97d77` · Actions `51864829035` 성공 · 로컬 730 PASS / 0 FAIL · 라이브 131 PASS / 0 FAIL · 스크린샷 `preview/live_work_new_logo_mobile.png` (390×844), `preview/live_work_new_logo_desktop.png` (1280×800)
+- 파비콘 교체(2026-12-26 09:38): 모바일 브라우저에 옛 주황 4칸 파비콘이 남던 문제 — `favicon.ico`(16/32/48)·`favicon-16.png` 추가, head 아이콘 link(`shortcut icon` + 32·16 PNG + apple-touch 180) 4종과 `manifest.json` 아이콘 3종·manifest link에 `?v=2` 캐시버스터, sw 캐시 **v11** · feat `df15cc0` · Actions `51872035909` 성공 · 로컬 744 PASS / 0 FAIL · 라이브 147 PASS / 0 FAIL · 두 사이트 비교 시트 `preview/live_favicons_check.png`
 
 ## 로컬 검증 결과
-- `test/run.log` → 730 PASS / 0 FAIL
+- `test/run.log` → 744 PASS / 0 FAIL
+- `test/live.log` → 147 PASS / 0 FAIL
 
 ## 배포 절차 요약
 1. GitHub `haebollag/haebollag-work`(public) 생성 → pickle GitHub App에 이 저장소 1개만 추가 → 초기 커밋 푸시
