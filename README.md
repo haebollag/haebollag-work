@@ -27,7 +27,7 @@
 | 📝 먼데이 메모장 | https://monday.haebollag.com | 내 작업 메모장 · PWA |
 | 📊 monday.com | https://haebollags-team.monday.com | 전체 보드·일정 |
 | 📁 Google 공유 드라이브 | https://drive.google.com/drive/folders/0ADX3LjeiH5zqUk9PVA | Haebollag 공유 드라이브 (Drive API `drives`로 확인한 공유 드라이브 ID) |
-| 💰 재무 **(준비 중)** | — (`"status": "soon"`) | 매출·매입 · 자금 흐름 · 손익 결산 |
+| 💰 재무 | https://finance.haebollag.com | 매출·매입 · 자금 흐름 · 손익 결산 |
 | 👥 인사 **(준비 중)** | — (`"status": "soon"`) | 직원 정보 · 4대 보험 · 급여 대장 |
 
 ### jin-an.kr — 진안 주민용 로컬 앱
@@ -51,7 +51,7 @@
 ```bash
 cd test && LD_LIBRARY_PATH=/workspace/.local/sysroot/usr/lib/x86_64-linux-gnu python3 test_verify.py
 ```
-(검증 항목: 390×844 라이트/다크, 1280×800, 가로 넘침 0px, 콘솔/페이지 오류 0, 도메인 2그룹 메인 카드 → 하위 앱 위계·순서·링크 URL 정확성, 카드 14개(링크 12 · 준비 중 2) 전부 표시, manifest/아이콘, SW 등록·제어·오프라인, 설치 버튼, apps.json 1줄 추가 확장성, 오류→재시도)
+(검증 항목: 390×844 라이트/다크, 1280×800, 가로 넘침 0px, 콘솔/페이지 오류 0, 도메인 2그룹 메인 카드 → 하위 앱 위계·순서·링크 URL 정확성, 카드 14개(링크 13 · 준비 중 1) 전부 표시, manifest/아이콘, SW 등록·제어·오프라인, 설치 버튼, apps.json 1줄 추가 확장성, 오류→재시도)
 
 ## 배포
 GitHub `haebollag/haebollag-work` → Azure Static Web Apps `haebollag-work` → Squarespace DNS `work` CNAME → `https://work.haebollag.com`
@@ -73,10 +73,11 @@ GitHub `haebollag/haebollag-work` → Azure Static Web Apps `haebollag-work` →
 - 이름 통일(2026-12-26): jin-an 그룹 `issue` 카드 이름을 **`진안 현안 따라가기`**로 바꿈(apps.json) · sw 캐시 **v10** · feat `6f7b8da` · Actions `51866968598` 성공 · 로컬 730 PASS / 라이브 134 PASS · 카드 이름 390에서 1줄·말줄임 없음 검사 추가 · 스크린샷 `preview/live_work_renamed_mobile.png` (390×844)
 - 상단 로고·PWA 아이콘·진안 포털 카드 교체(2026-12-26 08:35): 상단 로고를 2×2 SVG에서 `assets/logo-work.webp` 라운드 쿠션 타일(모바일 46px · PC 52px, 다크 brightness .92)로, PWA 아이콘 5종도 종이 정리함으로 교체(maskable 여백 13.5% + 원형 세이프존) · 진안 포털 메인 카드 `assets/clay-portal.webp`를 마이산 마을집(오른쪽 절반 · 워터마크 클린업)으로 바꿔 진안 달력과 겹침 제거 · sw 캐시 **v9** · feat `cd97d77` · Actions `51864829035` 성공 · 로컬 730 PASS / 0 FAIL · 라이브 131 PASS / 0 FAIL · 스크린샷 `preview/live_work_new_logo_mobile.png` (390×844), `preview/live_work_new_logo_desktop.png` (1280×800)
 - 파비콘 교체(2026-12-26 09:38): 모바일 브라우저에 옛 주황 4칸 파비콘이 남던 문제 — `favicon.ico`(16/32/48)·`favicon-16.png` 추가, head 아이콘 link(`shortcut icon` + 32·16 PNG + apple-touch 180) 4종과 `manifest.json` 아이콘 3종·manifest link에 `?v=2` 캐시버스터, sw 캐시 **v11** · feat `df15cc0` · Actions `51872035909` 성공 · 로컬 744 PASS / 0 FAIL · 라이브 147 PASS / 0 FAIL · 두 사이트 비교 시트 `preview/live_favicons_check.png`
+- 재무(finance.haebollag.com) 라이브 연결(2026-12-27 07:57): `재무` 카드 `"status": "soon"` 제거 → `"url": "https://finance.haebollag.com"` (나머지 13개 카드·순서·아이콘·파비콘·설치 가이드 불변, 준비 중은 `인사` 1장만) · sw 캐시 **v12** · feat `43ed10e` · Actions `52021465286` 성공 · `finance.haebollag.com` HTTP 200 확인(해볼락 재무 페이지) · 로컬 744 PASS / 0 FAIL · 라이브 151 PASS / 0 FAIL · 라이브 카드 `a.card[href="https://finance.haebollag.com"]`(준비 중 배지 없음) · 스크린샷 `preview/live_work_finance_live.png` (390×844), `preview/live_work_finance_live_mobile_full.png`, `preview/live_work_finance_live_desktop.png` (1280×800) · monday.com `재무` 할 일(2943955756)은 Google 시트 실연동 전이라 미완료 유지
 
 ## 로컬 검증 결과
 - `test/run.log` → 744 PASS / 0 FAIL
-- `test/live.log` → 147 PASS / 0 FAIL
+- `test/live.log` → 151 PASS / 0 FAIL
 
 ## 배포 절차 요약
 1. GitHub `haebollag/haebollag-work`(public) 생성 → pickle GitHub App에 이 저장소 1개만 추가 → 초기 커밋 푸시
