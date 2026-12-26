@@ -294,11 +294,16 @@ mf = json.loads(raw)
 t.ok(st == 200 and mf['name'] == '해볼락 업무 포털' and mf['short_name'] == '업무 포털', 'manifest: 이름')
 t.ok(mf['start_url'] == '/' and mf['scope'] == '/' and mf['display'] == 'standalone' and mf['lang'] == 'ko', 'manifest: start/scope/display/lang')
 t.ok(len(mf['icons']) == 3 and any(i['purpose'] == 'maskable' for i in mf['icons']), 'manifest: 아이콘 3종 + maskable')
-for ic in ['/icon-192.png', '/icon-512.png', '/icon-maskable-512.png', '/apple-touch-icon.png', '/favicon-32.png']:
+t.ok([i['src'] for i in mf['icons']] == ['/icon-192.png?v=2', '/icon-512.png?v=2', '/icon-maskable-512.png?v=2'], f"manifest: 아이콘 src ?v=2 ({[i['src'] for i in mf['icons']]})")
+for ic in ['/icon-192.png', '/icon-512.png', '/icon-maskable-512.png', '/apple-touch-icon.png', '/favicon-32.png', '/favicon-16.png']:
     st, hdr, raw = fetch(ic)
     t.ok(st == 200 and hdr.get('Content-Type', '').startswith('image/png') and raw[:8] == b'\x89PNG\r\n\x1a\n' and len(raw) > 500, f'아이콘 200 PNG: {ic}')
+st, hdr, raw = fetch('/favicon.ico')
+t.ok(st == 200 and raw[:4] == b'\x00\x00\x01\x00' and int.from_bytes(raw[4:6], 'little') == 3, f'favicon.ico 200 ICO·3사이즈 ({len(raw)}B)')
+t.ok(sorted((raw[6 + 16 * i] or 256) for i in range(3)) == [16, 32, 48], 'favicon.ico 16/32/48 엔트리')
 st, hdr, raw = fetch('/sw.js')
-t.ok(st == 200 and b'haebollag-work-v10' in raw and b'haebollag-work-v9' not in raw, 'sw.js 200 · 캐시 v10')
+t.ok(st == 200 and b'haebollag-work-v11' in raw and b'haebollag-work-v10' not in raw and b'haebollag-work-v9' not in raw, 'sw.js 200 · 캐시 v11')
+t.ok(all(s in raw.decode('utf-8') for s in ['/favicon.ico?v=2', '/favicon-16.png?v=2', '/favicon-32.png?v=2', '/apple-touch-icon.png?v=2', '/manifest.json?v=2']), 'sw.js SHELL에 파비콘·manifest ?v=2')
 for p in PAPER_IMGS + CLAY_IMGS + [LOGO_IMG]:
     t.ok(p in raw.decode('utf-8'), f'sw.js SHELL 캐시 목록에 {p}')
 
@@ -347,7 +352,7 @@ t.ok(int(ca[128, 128].sum()) < 350 and cterra < 0.06, f'진안 포털 카드 = �
 wmdev = int(np.abs(ca[226:256, 230:256] - np.array(BUTTER_RGB)).max())
 t.ok(wmdev <= 5, f'진안 포털 카드 오른쪽 아래 워터마크 자리 잔여 0 (최대 편차 {wmdev})')
 
-for fn, sz, opaque in [('icon-192.png', 192, False), ('icon-512.png', 512, False), ('icon-maskable-512.png', 512, True), ('apple-touch-icon.png', 180, True), ('favicon-32.png', 32, False)]:
+for fn, sz, opaque in [('icon-192.png', 192, False), ('icon-512.png', 512, False), ('icon-maskable-512.png', 512, True), ('apple-touch-icon.png', 180, True), ('favicon-32.png', 32, False), ('favicon-16.png', 16, False)]:
     st, hdr, raw = fetch('/' + fn)
     ic = Image.open(BytesIO(raw))
     t.ok(st == 200 and ic.size == (sz, sz) and ic.format == 'PNG', f'PWA 아이콘 {fn} {sz}×{sz} PNG ({ic.size})')
@@ -358,6 +363,13 @@ for fn, sz, opaque in [('icon-192.png', 192, False), ('icon-512.png', 512, False
         t.ok(ia.getpixel((0, 0))[3] == 0 and ia.getpixel((sz // 2, sz // 2))[3] == 255, f'{fn} 라운드(모서리 투명·가운데 불투명)')
     top = ic.convert('RGB').getpixel((sz // 2, max(1, sz // 40)))
     t.ok(max(abs(top[k] - WORK_CREAM_RGB[k]) for k in range(3)) <= 8, f'{fn} 위 여백 #F6EFE2 ({top})')
+ico_im = Image.open(BytesIO(fetch('/favicon.ico')[2]))
+t.ok(ico_im.format == 'ICO' and ico_im.info.get('sizes') == {(16, 16), (32, 32), (48, 48)}, f"favicon.ico 16/32/48 멀티사이즈 ICO ({ico_im.format}, {ico_im.info.get('sizes')})")
+ico_im.size = (32, 32); ico_im.load()
+t.ok(ico_im.convert('RGBA').getpixel((0, 0))[3] == 0 and ico_im.convert('RGBA').getpixel((16, 16))[3] == 255, 'favicon.ico 32px 라운드(모서리 투명)')
+# index.html: 아이콘·manifest link 모두 ?v=2 캐시버스터 + 옛 주황 4칸/무버전 참조 0
+t.ok(all(s in html_src for s in ['href="/favicon.ico?v=2"', 'href="/favicon-32.png?v=2"', 'href="/favicon-16.png?v=2"', 'href="/apple-touch-icon.png?v=2"', 'href="/manifest.json?v=2"']), 'index.html: 아이콘·manifest link ?v=2')
+t.ok(all(s not in html_src for s in ['href="/favicon-32.png"', 'href="/apple-touch-icon.png"', 'href="/manifest.json"', '"/icon.svg"', '"favicon.svg"']), 'index.html: 옛 무버전 아이콘·SVG 참조 없음')
 mk = Image.open(BytesIO(fetch('/icon-maskable-512.png')[2])).convert('RGB')
 t.ok(all(max(abs(mk.getpixel(xy)[k] - WORK_CREAM_RGB[k]) for k in range(3)) <= 2
          for xy in [(8, 256), (256, 8), (503, 256), (256, 503), (60, 256), (256, 60)]), 'maskable 사방 12%+ 여백 = #F6EFE2')
@@ -402,9 +414,11 @@ with sync_playwright() as pw:
     t.ok(lgb and lgb['y'] >= 0 and lgb['y'] + lgb['height'] <= 844, '헤더 로고가 화면 안에 위치')
     t.ok(page.locator('input, select, [type=search]').count() == 0, '검색/필터 입력 없음')
     t.ok(page.inner_text('.foot .hint') == '새 앱 추가·수정은 사무국장님께 요청', '하단 안내 문구 일치')
-    t.ok(page.get_attribute('link[rel=manifest]', 'href') == '/manifest.json', 'manifest link')
-    t.ok(page.get_attribute('link[rel=apple-touch-icon]', 'href') == '/apple-touch-icon.png', 'apple-touch-icon link')
-    t.ok(page.get_attribute('link[rel=icon]', 'href') == '/favicon-32.png', 'favicon link')
+    t.ok(page.get_attribute('link[rel=manifest]', 'href') == '/manifest.json?v=2', 'manifest link ?v=2')
+    t.ok(page.get_attribute('link[rel=apple-touch-icon]', 'href') == '/apple-touch-icon.png?v=2', 'apple-touch-icon link ?v=2')
+    t.ok(page.get_attribute('link[rel=icon]', 'href') == '/favicon-32.png?v=2', 'favicon 32 link ?v=2')
+    t.ok(page.get_attribute('link[href="/favicon-16.png?v=2"]', 'sizes') == '16x16', 'favicon 16 link ?v=2')
+    t.ok(page.get_attribute('link[rel="shortcut icon"]', 'href') == '/favicon.ico?v=2', 'shortcut favicon.ico link ?v=2')
 
     data = cards_data(page)
     check_group_data(data, '390 라이트')

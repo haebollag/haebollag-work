@@ -14,6 +14,8 @@
   icon-maskable-512.png          배경 #F6EFE2 + 내용 76% (사방 12% 세이프 존)
   apple-touch-icon.png           180×180 불투명 풀블리드
   favicon-32.png                 32×32 라운드
+  favicon-16.png                 16×16 라운드 (탭 파비콘)
+  favicon.ico                    16/32/48 멀티사이즈 ICO (루트 기본 파비콘)
 
 워터마크: 오른쪽 절반 오른쪽 아래의 제미나이 별(원본 x 1264~1308 · y 561~608)을
 같은 y 줄 왼쪽의 깨끗한 종이 텍스처(110px 왼쪽)로 페더 블렌드해 지우고, 크롭 전
@@ -147,6 +149,9 @@ def make_icons(master, target):
     m_im.save(os.path.join(ROOT, "icon-maskable-512.png"))
     master.resize((180, 180), Image.LANCZOS).convert("RGB").save(os.path.join(ROOT, "apple-touch-icon.png"))
     rounded_rgba(master, 32).save(os.path.join(ROOT, "favicon-32.png"))
+    rounded_rgba(master, 16).save(os.path.join(ROOT, "favicon-16.png"))
+    rounded_rgba(master, 48).save(os.path.join(ROOT, "favicon.ico"), format="ICO",
+                                  sizes=[(16, 16), (32, 32), (48, 48)])
     return m_margin
 
 
@@ -176,7 +181,7 @@ def main():
     print(f"maskable: margin {margin * 100:.1f}% · solid content radius {solid_radius(m_im, WORK_CREAM):.1f}px of 512 (safe 204.8)")
     print("made", os.path.relpath(lw, ROOT), os.path.getsize(lw), "B ·", work.size, "master")
     print("made", os.path.relpath(cp, ROOT), os.path.getsize(cp), "B ·", portal.size, "master")
-    print("made icons: icon-192.png, icon-512.png, icon-maskable-512.png, apple-touch-icon.png, favicon-32.png")
+    print("made icons: icon-192.png, icon-512.png, icon-maskable-512.png, apple-touch-icon.png, favicon-32.png, favicon-16.png, favicon.ico")
 
 
 if __name__ == "__main__":

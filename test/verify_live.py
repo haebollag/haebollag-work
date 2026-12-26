@@ -88,14 +88,28 @@ for path, fn in [('/', 'index.html'), ('/index.html', 'index.html'), ('/apps.jso
         t.ok('no-cache' in hl.get('cache-control', ''), f"apps.json no-cache (실제 {hl.get('cache-control')})")
     if path == '/manifest.json':
         t.ok('application/manifest+json' in hl.get('content-type', '') or 'application/json' in hl.get('content-type', ''), f"manifest content-type ({hl.get('content-type')})")
-for ic in ['/icon-192.png', '/icon-512.png', '/icon-maskable-512.png', '/apple-touch-icon.png', '/favicon-32.png']:
+for ic in ['/icon-192.png', '/icon-512.png', '/icon-maskable-512.png', '/apple-touch-icon.png', '/favicon-32.png', '/favicon-16.png']:
     st, h, b = get(ic)
     t.ok(st == 200 and b[:8] == b'\x89PNG\r\n\x1a\n', f'{ic} 200 PNG')
+# favicon.ico 200 · ICO 매직 · 16/32/48 · 로컬 바이트 일치
+st, h, bico = get('/favicon.ico')
+t.ok(st == 200 and bico[:4] == b'\x00\x00\x01\x00' and int.from_bytes(bico[4:6], 'little') == 3, f'라이브 favicon.ico 200 ICO·3사이즈 ({len(bico)}B)')
+t.ok(sorted((bico[6 + 16 * i] or 256) for i in range(3)) == [16, 32, 48], '라이브 favicon.ico 16/32/48 엔트리')
+for fn in ['favicon.ico', 'favicon-16.png', 'favicon-32.png', 'apple-touch-icon.png']:
+    t.ok(get('/' + fn)[2] == open(os.path.join(ROOT, fn), 'rb').read(), f'라이브 {fn} = 로컬 바이트 일치')
+# head 아이콘 link ?v=2 · manifest icons ?v=2 · sw 캐시 v11 · 옛 무버전/SVG 참조 0
+lh = get('/')[2].decode('utf-8')
+t.ok(all(s in lh for s in ['href="/favicon.ico?v=2"', 'href="/favicon-32.png?v=2"', 'href="/favicon-16.png?v=2"', 'href="/apple-touch-icon.png?v=2"', 'href="/manifest.json?v=2"']), '라이브 head 아이콘·manifest link ?v=2')
+t.ok(all(s not in lh for s in ['href="/favicon-32.png"', 'href="/apple-touch-icon.png"', 'href="/manifest.json"', '"/icon.svg"', '"favicon.svg"']), '라이브 head 옛 무버전 아이콘·SVG 참조 없음')
+mfl = json.loads(get('/manifest.json')[2])
+t.ok([i['src'] for i in mfl.get('icons', [])] == ['/icon-192.png?v=2', '/icon-512.png?v=2', '/icon-maskable-512.png?v=2'], f"라이브 manifest 아이콘 ?v=2 ({[i.get('src') for i in mfl.get('icons', [])]})")
+swl = get('/sw.js')[2].decode('utf-8')
+t.ok('haebollag-work-v11' in swl and 'haebollag-work-v10' not in swl and all(s in swl for s in ['/favicon.ico?v=2', '/favicon-16.png?v=2', '/favicon-32.png?v=2', '/apple-touch-icon.png?v=2']), '라이브 sw.js 캐시 v11 · SHELL 파비콘 ?v=2')
 # PWA 아이콘 실제 치수·maskable 12%+ 여백·원형 세이프 존 (새 사진 아이콘)
 from io import BytesIO
 from PIL import Image
 import numpy as np
-for fn, sz, opaque in [('icon-192.png', 192, False), ('icon-512.png', 512, False), ('icon-maskable-512.png', 512, True), ('apple-touch-icon.png', 180, True), ('favicon-32.png', 32, False)]:
+for fn, sz, opaque in [('icon-192.png', 192, False), ('icon-512.png', 512, False), ('icon-maskable-512.png', 512, True), ('apple-touch-icon.png', 180, True), ('favicon-32.png', 32, False), ('favicon-16.png', 16, False)]:
     st, h, b = get('/' + fn)
     ic = Image.open(BytesIO(b))
     t.ok(ic.size == (sz, sz) and ic.format == 'PNG', f'라이브 {fn} {sz}×{sz} PNG ({ic.size})')
