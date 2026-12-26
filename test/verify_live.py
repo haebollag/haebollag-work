@@ -10,8 +10,8 @@ os.makedirs(PREVIEW, exist_ok=True)
 URL = 'https://work.haebollag.com'
 HOST = 'work.haebollag.com'
 TOTAL_CARDS = 14
-TOTAL_LINKS = 12
-TOTAL_SOON = 2
+TOTAL_LINKS = 13
+TOTAL_SOON = 1
 
 class T:
     def __init__(self):
@@ -104,7 +104,7 @@ t.ok(all(s not in lh for s in ['href="/favicon-32.png"', 'href="/apple-touch-ico
 mfl = json.loads(get('/manifest.json')[2])
 t.ok([i['src'] for i in mfl.get('icons', [])] == ['/icon-192.png?v=2', '/icon-512.png?v=2', '/icon-maskable-512.png?v=2'], f"라이브 manifest 아이콘 ?v=2 ({[i.get('src') for i in mfl.get('icons', [])]})")
 swl = get('/sw.js')[2].decode('utf-8')
-t.ok('haebollag-work-v11' in swl and 'haebollag-work-v10' not in swl and all(s in swl for s in ['/favicon.ico?v=2', '/favicon-16.png?v=2', '/favicon-32.png?v=2', '/apple-touch-icon.png?v=2']), '라이브 sw.js 캐시 v11 · SHELL 파비콘 ?v=2')
+t.ok('haebollag-work-v12' in swl and 'haebollag-work-v11' not in swl and all(s in swl for s in ['/favicon.ico?v=2', '/favicon-16.png?v=2', '/favicon-32.png?v=2', '/apple-touch-icon.png?v=2']), '라이브 sw.js 캐시 v12 · SHELL 파비콘 ?v=2')
 # PWA 아이콘 실제 치수·maskable 12%+ 여백·원형 세이프 존 (새 사진 아이콘)
 from io import BytesIO
 from PIL import Image
@@ -151,9 +151,18 @@ t.ok([g['subtitle'] for g in apps['groups']] == ['해볼락 사내·홈페이지
 t.ok([g['main']['name'] for g in apps['groups']] == ['해볼락 홈페이지', '진안 포털'], '라이브 apps.json 메인 카드')
 t.ok([len(g['apps']) for g in apps['groups']] == [7, 5], '라이브 apps.json 하위 앱 수 7·5')
 t.ok([a['name'] for a in apps['groups'][1]['apps']] == ['진안 버스', '진안 달력', '진안 구인·지원', '진안 현안 따라가기', '빠망아 도와줘!'], f"라이브 apps.json jin-an 그룹 순서: {[a['name'] for a in apps['groups'][1]['apps']]}")
-t.ok([(a['name'], a.get('status'), a.get('url')) for a in apps['groups'][0]['apps'][-2:]] == [('재무', 'soon', None), ('인사', 'soon', None)], '라이브 apps.json haebollag 끝에 준비 중 재무·인사')
+t.ok([(a['name'], a.get('status'), a.get('url')) for a in apps['groups'][0]['apps'][-2:]] == [('재무', None, 'https://finance.haebollag.com'), ('인사', 'soon', None)], '라이브 apps.json haebollag 끝에 재무(열린 링크 finance.haebollag.com)·인사(준비 중)')
 t.ok([a['desc'] for a in apps['groups'][0]['apps'][-2:]] == ['매출·매입 · 자금 흐름 · 손익 결산', '직원 정보 · 4대 보험 · 급여 대장'], '라이브 apps.json 재무·인사 desc 일치')
 t.ok([a['name'] for a in apps['groups'][0]['apps'][:5]] == ['내부결재', '재고 관리', '먼데이 메모장', 'monday.com', 'Google 공유 드라이브'], '라이브 apps.json haebollag 기존 5개 순서 불변')
+
+# 연결 대상 재무 앱 finance.haebollag.com HTTP 200 · 해볼락 재무 페이지
+try:
+    freq = urllib.request.Request('https://finance.haebollag.com/', headers={'User-Agent': 'haebollag-work-verify/1.0'})
+    with urllib.request.urlopen(freq, timeout=20) as r:
+        fst, fbody = r.status, r.read(16384)
+    t.ok(fst == 200 and b'<html' in fbody.lower() and '해볼락 재무'.encode('utf-8') in fbody, f'finance.haebollag.com 200 · 해볼락 재무 페이지 (실제 {fst})')
+except Exception as e:
+    t.ok(False, f'finance.haebollag.com 확인 실패: {e}')
 
 # DOM 순서대로 카드 목록(메인 → 하위 앱)과 링크 href 기대값
 ordered = []
@@ -190,12 +199,17 @@ with sync_playwright() as pw:
     t.ok(page.locator('#app .card').count() == TOTAL_CARDS and page.locator('#app a.card').count() == TOTAL_LINKS, f'라이브 카드 {TOTAL_CARDS}개(링크 {TOTAL_LINKS}·준비중 {TOTAL_CARDS - TOTAL_LINKS})')
     t.ok(page.locator('#app .card.soon').count() == TOTAL_SOON and page.locator('#app .badge').count() == TOTAL_SOON, f'라이브 준비 중 카드·배지 {TOTAL_SOON}개 (soon={page.locator("#app .card.soon").count()}, badge={page.locator("#app .badge").count()})')
     soon_names = page.evaluate("() => [...document.querySelectorAll('#app .card.soon h3')].map(h => h.textContent)")
-    t.ok(soon_names == ['재무', '인사'], f'라이브 준비 중 카드 이름 {soon_names}')
+    t.ok(soon_names == ['인사'], f'라이브 준비 중 카드 이름 {soon_names}')
     soon_badges = page.evaluate("() => [...document.querySelectorAll('#app .card.soon .badge')].map(b => b.textContent)")
-    t.ok(soon_badges == ['준비 중', '준비 중'] and page.locator('#app .card.soon[aria-disabled="true"]').count() == TOTAL_SOON, f'라이브 준비 중 배지·비활성 {soon_badges}')
+    t.ok(soon_badges == ['준비 중'] and page.locator('#app .card.soon[aria-disabled="true"]').count() == TOTAL_SOON, f'라이브 준비 중 배지·비활성 {soon_badges}')
     soon_descs = page.evaluate("() => [...document.querySelectorAll('#app .card.soon p')].map(p => p.textContent.replace(/\\u00a0/g, ' '))")
-    t.ok(soon_descs == ['매출·매입 · 자금 흐름 · 손익 결산', '직원 정보 · 4대 보험 · 급여 대장'], f'라이브 준비 중 카드 desc {soon_descs}')
-    t.ok(page.locator('#app .group[data-group="haebollag"] .card.soon').count() == 2 and page.locator('#app .group[data-group="jin-an"] .card.soon').count() == 0, '라이브 준비 중 카드는 haebollag 그룹에만 2개')
+    t.ok(soon_descs == ['직원 정보 · 4대 보험 · 급여 대장'], f'라이브 준비 중 카드 desc {soon_descs}')
+    t.ok(page.locator('#app .group[data-group="haebollag"] .card.soon').count() == 1 and page.locator('#app .group[data-group="jin-an"] .card.soon').count() == 0, '라이브 준비 중 카드는 haebollag 그룹에만 1개(인사)')
+    # 재무 카드: 준비 중 딱지·배지 없이 finance.haebollag.com 라이브 링크
+    fcard = page.locator('#app .group[data-group="haebollag"] a.card[href="https://finance.haebollag.com"]')
+    t.ok(fcard.count() == 1 and 'soon' not in (fcard.get_attribute('class') or '') and fcard.locator('.badge').count() == 0, f'라이브 재무 카드 → https://finance.haebollag.com 링크·준비 중 딱지 없음 (count={fcard.count()})')
+    t.ok(fcard.locator('h3').inner_text() == '재무' and fcard.get_attribute('target') == '_blank', '라이브 재무 카드 이름·새 창 링크')
+    t.ok(page.locator('#app .group[data-group="haebollag"] a.card[href="https://finance.haebollag.com"]').count() == 1 and page.locator('#app .group[data-group="haebollag"] .subs .card').last.locator('h3').inner_text() == '인사', '라이브 haebollag 끝 카드 순서 재무 → 인사')
     t.ok(page.locator('#app .group[data-group="haebollag"] .card').count() == 8, f'라이브 haebollag 그룹 카드 1+7=8개 (실제 {page.locator("#app .group[data-group=\"haebollag\"] .card").count()})')
     t.ok(page.locator('#app .card.main[href="https://jin-an.kr"]').count() == 1, '라이브 진안 포털 메인 카드 → https://jin-an.kr 링크')
     t.ok(page.locator('#app .card.main.soon').count() == 0, '라이브 진안 포털 메인 카드 준비 중 아님')
@@ -227,9 +241,9 @@ with sync_playwright() as pw:
     imgs = page.evaluate("() => [...document.querySelectorAll('#app .card')].map(c => { const m = c.querySelector('.icon img'); return { name: c.querySelector('h3').textContent, src: m ? m.getAttribute('src') : null, ok: !!(m && m.complete && m.naturalWidth === 256), hasImg: !!(c.querySelector('.icon') && c.querySelector('.icon').classList.contains('has-img')), text: c.querySelector('.icon').textContent, op: m ? parseFloat(getComputedStyle(m).opacity) : null }; })")
     t.ok(len(imgs) == TOTAL_CARDS and all(i['ok'] for i in imgs), f'라이브 이미지 아이콘 {TOTAL_CARDS}개 로드 256px (실패: {[(i["name"], i["src"]) for i in imgs if not i["ok"]]})')
     t.ok(all(i['hasImg'] and i['src'] and i['src'].startswith('/assets/') and i['text'] == '' for i in imgs), '라이브 카드 14개 모두 has-img 타일 + 이모지 텍스트 없음')
-    soon_ops = [i['op'] for i in imgs if i['name'] in ('재무', '인사')]
-    t.ok(len(soon_ops) == 2 and all(abs(o - 0.72) <= 0.02 for o in soon_ops), f'라이브 준비 중 카드 이미지 톤다운 opacity≈0.72 {soon_ops}')
-    t.ok(all(i['op'] == 1 for i in imgs if i['name'] not in ('재무', '인사')), '라이브 링크 카드 이미지 opacity 1')
+    soon_ops = [i['op'] for i in imgs if i['name'] == '인사']
+    t.ok(len(soon_ops) == 1 and all(abs(o - 0.72) <= 0.02 for o in soon_ops), f'라이브 준비 중 카드(인사) 이미지 톤다운 opacity≈0.72 {soon_ops}')
+    t.ok(all(i['op'] == 1 for i in imgs if i['name'] != '인사'), '라이브 링크 카드(재무 포함) 이미지 opacity 1')
     page.wait_for_timeout(200)
     page.screenshot(path=os.path.join(PREVIEW, 'live_work_papercraft_mobile.png'))
     page.screenshot(path=os.path.join(PREVIEW, 'live_work_new_logo_mobile.png'))
@@ -241,10 +255,10 @@ with sync_playwright() as pw:
     t.ok(True, '라이브 SW 등록·제어')
     page.wait_for_timeout(400)
     page.screenshot(path=os.path.join(PREVIEW, 'live_work_grouped_mobile.png'))
-    page.locator('#app .group[data-group="haebollag"] .subs .card.soon').first.scroll_into_view_if_needed()
+    page.locator('#app .group[data-group="haebollag"] a.card[href="https://finance.haebollag.com"]').scroll_into_view_if_needed()
     page.wait_for_timeout(300)
-    page.screenshot(path=os.path.join(PREVIEW, 'live_work_finance_hr_soon.png'))
-    page.locator('#app .group[data-group="haebollag"]').screenshot(path=os.path.join(PREVIEW, 'live_work_finance_hr_soon_mobile_full.png'))
+    page.screenshot(path=os.path.join(PREVIEW, 'live_work_finance_live.png'))
+    page.locator('#app .group[data-group="haebollag"]').screenshot(path=os.path.join(PREVIEW, 'live_work_finance_live_mobile_full.png'))
     page.locator('#app .group[data-group="jin-an"]').scroll_into_view_if_needed()
     page.wait_for_timeout(300)
     page.screenshot(path=os.path.join(PREVIEW, 'live_work_jinan_reordered.png'))
@@ -274,7 +288,7 @@ with sync_playwright() as pw:
     t.ok(len(dimgs) == TOTAL_CARDS and all(dimgs), f'라이브 1280 이미지 아이콘 {TOTAL_CARDS}개 로드')
     page.screenshot(path=os.path.join(PREVIEW, 'live_work_papercraft_desktop.png'), full_page=True)
     t.ok(page.locator('#app .card.soon').count() == TOTAL_SOON, f'라이브 1280 준비 중 카드 {TOTAL_SOON}개')
-    page.locator('#app .group[data-group="haebollag"]').screenshot(path=os.path.join(PREVIEW, 'live_work_finance_hr_soon_desktop.png'))
+    page.locator('#app .group[data-group="haebollag"]').screenshot(path=os.path.join(PREVIEW, 'live_work_finance_live_desktop.png'))
     page.screenshot(path=os.path.join(PREVIEW, 'live_work_all_live.png'), full_page=True)
     ctx.close()
     browser.close()
