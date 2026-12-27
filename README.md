@@ -9,6 +9,7 @@
 - `apps.json` — **앱 목록 데이터(단일 원본)**. **메인 도메인 그룹 2개(`haebollag.com` · `jin-an.kr`)** 로 나뉘고, 각 그룹은 `title`(도메인)·`subtitle`(부제)·`main`(그룹 맨 위 1줄 강조 카드)·`apps`(그 아래 연결선으로 이어진 하위 앱 배열)로 이뤄집니다. 새 하위 앱은 해당 그룹 `apps` 배열에 **한 줄(객체 1개)만 추가**하면 코드 수정 없이 카드가 생깁니다.
   - 앱 객체: `{ "name": "...", "desc": "...", "url": "https://...", "icon": "📝", "tint": "amber" }` (`tint`: amber·green·blue·rose·yellow·sand·teal·violet)
   - 준비 중 앱은 앱(또는 `main`)에 `"status": "soon"`(또는 `"soon": true` / `url` 생략) → 점선 카드 + `준비 중` 배지, 클릭 비활성. 그룹 전체가 준비 중이면 그룹에 `"state": "soon"`.
+  - `"newTab": true` 는 **새 창에서 열기**(`target="_blank" rel="noopener noreferrer"`) — 외부/별도 서비스만 붙입니다: `내부결재`(approval.haebollag.com→script.google.com 구글 로그인으로 넘어가는 별도 서비스)·`monday.com`·`Google 공유 드라이브`·`빠망아 도와줘!`. 필드가 없으면 **같은 창에서 이동**(우리 내부 앱: 해볼락 홈페이지·재고 관리·먼데이 메모장·재무·인사·진안 포털·진안 그룹 내부 앱 4개).
   - `main`이 없는 옛 형식 그룹(`apps`만 있는 그룹)도 그대로 렌더됩니다.
 - `manifest.json`, `sw.js` — PWA(설치 가능). 서비스워커는 **네트워크 우선**, 오프라인일 때만 캐시 사용(같은 출처 GET만).
 - `staticwebapp.config.json` — Azure Static Web Apps 설정(CSP `default-src 'self'`·`connect-src 'self'`, HSTS·nosniff·DENY, `index.html`·`apps.json`·`manifest.json` no-cache, `sw.js` no-store).
@@ -75,10 +76,11 @@ GitHub `haebollag/haebollag-work` → Azure Static Web Apps `haebollag-work` →
 - 파비콘 교체(2026-12-26 09:38): 모바일 브라우저에 옛 주황 4칸 파비콘이 남던 문제 — `favicon.ico`(16/32/48)·`favicon-16.png` 추가, head 아이콘 link(`shortcut icon` + 32·16 PNG + apple-touch 180) 4종과 `manifest.json` 아이콘 3종·manifest link에 `?v=2` 캐시버스터, sw 캐시 **v11** · feat `df15cc0` · Actions `51872035909` 성공 · 로컬 744 PASS / 0 FAIL · 라이브 147 PASS / 0 FAIL · 두 사이트 비교 시트 `preview/live_favicons_check.png`
 - 재무(finance.haebollag.com) 라이브 연결(2026-12-27 07:57): `재무` 카드 `"status": "soon"` 제거 → `"url": "https://finance.haebollag.com"` (나머지 13개 카드·순서·아이콘·파비콘·설치 가이드 불변, 준비 중은 `인사` 1장만) · sw 캐시 **v12** · feat `43ed10e` · Actions `52021465286` 성공 · `finance.haebollag.com` HTTP 200 확인(해볼락 재무 페이지) · 로컬 744 PASS / 0 FAIL · 라이브 151 PASS / 0 FAIL · 라이브 카드 `a.card[href="https://finance.haebollag.com"]`(준비 중 배지 없음) · 스크린샷 `preview/live_work_finance_live.png` (390×844), `preview/live_work_finance_live_mobile_full.png`, `preview/live_work_finance_live_desktop.png` (1280×800) · monday.com `재무` 할 일(2943955756)은 Google 시트 실연동 전이라 미완료 유지
 - 인사(hr.haebollag.com) 라이브 연결(2026-12-27 11:40): `인사` 카드 `"status": "soon"` 제거 → `"url": "https://hr.haebollag.com"` (**준비 중 카드 0개** — 전 카드 14개 라이브 링크, 나머지 13개 카드·순서·아이콘·파비콘·설치 가이드 불변) · sw 캐시 **v13** · feat `762089d` · Actions `52045563296` 성공 · `hr.haebollag.com` HTTP 200 확인(해볼락 인사 페이지) · 로컬 744 PASS / 0 FAIL · 라이브 159 PASS / 0 FAIL · 라이브 카드 `a.card[href="https://hr.haebollag.com"]` 클릭 → 새 창 hr.haebollag.com 정상 오픈 확인 · 스크린샷 `preview/live_work_hr_live.png` (390×844) · monday.com `인사` 할 일(2943928260)은 실데이터·근로계약서 연동 전이라 미완료 유지
+- 같은 창 이동 전환(2026-12-27 12:25): 카드를 누르면 전부 새 창이 열리던 것을 **내부 앱은 같은 창 이동, 외부/별도 서비스만 새 창**으로 구분 — `apps.json`에 `내부결재`·`monday.com`·`Google 공유 드라이브`·`빠망아 도와줘!` 4개만 `"newTab": true`, 나머지 10개 카드(메인 2 포함)는 필드 없음=같은 창(재고 관리·먼데이 메모장·재무·인사·해볼락 홈페이지·진안 포털·진안 그룹 내부 앱 4개), `index.html`은 `newTab === true`일 때만 `target="_blank" rel="noopener noreferrer"`·aria에 `새 창에서 열기`, sw 캐시 **v13→v14** · feat `e99838a` · Actions `52050224039` 성공 · 로컬 **795 PASS / 0 FAIL** · 라이브 **179 PASS / 0 FAIL** · 라이브 카드 14개 target/rel 전수 검사 · 라이브 클릭: `인사` 같은 탭 이동(hr.haebollag.com·새 탭 0) · `빠망아 도와줘!` 새 탭(pay.jin-an.kr→ppamang.netlify.app·업무 포털 탭 유지) · 스크린샷 `preview/live_work_papercraft_mobile.png`, `preview/live_work_grouped_mobile.png`
 
 ## 로컬 검증 결과
-- `test/run.log` → 744 PASS / 0 FAIL
-- `test/live.log` → 159 PASS / 0 FAIL
+- `test/run.log` → 795 PASS / 0 FAIL
+- `test/live.log` → 179 PASS / 0 FAIL
 
 ## 배포 절차 요약
 1. GitHub `haebollag/haebollag-work`(public) 생성 → pickle GitHub App에 이 저장소 1개만 추가 → 초기 커밋 푸시

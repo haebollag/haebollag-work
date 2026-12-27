@@ -349,7 +349,7 @@ with sync_playwright() as pw:
     p2.wait_for_timeout(1200)
     t.ok('pay.jin-an.kr' in p2.url or 'ppamang' in p2.url, f'빠망아 도와줘! 클릭 → 새 탭 ({p2.url})')
     t.ok(cp2.url.rstrip('/') == URL, f'빠망아 도와줘! 클릭 후 업무 포털 탭 유지 ({cp2.url})')
-    t.ok(len(ctx.pages) >= 3, f'빠망아 도와줘! 새 탭 열림 (pages={len(ctx.pages)})')
+    t.ok(len(ctx.pages) == 2, f'빠망아 도와줘! 새 탭 열림 (pages={len(ctx.pages)})')
     ctx.close()
 
     browser.close()
