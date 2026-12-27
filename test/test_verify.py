@@ -77,6 +77,10 @@ CLAY_IMGS = [v for k, v in EXPECTED_IMGS.items() if '/clay-' in v]
 EXPECTED_LINKS = {'해볼락 홈페이지', '내부결재', '재고 관리', '먼데이 메모장', 'monday.com',
                   'Google 공유 드라이브', '재무', '인사', '진안 포털', '진안 버스', '빠망아 도와줘!', '진안 달력',
                   '진안 구인·지원', '진안 현안 따라가기'}
+# 같은 창(기본, target 없음) vs 새 창(newTab: true) — 외부/별도 서비스만 새 창
+# 내부결재는 approval.haebollag.com → 302 → script.google.com(Google Apps Script·구글 로그인)라 별도 서비스로 분류
+NEW_TAB_NAMES = {'내부결재', 'monday.com', 'Google 공유 드라이브', '빠망아 도와줘!'}
+SAME_TAB_NAMES = EXPECTED_LINKS - NEW_TAB_NAMES
 TOTAL_CARDS = 14   # (메인 2 + 하위 7+5, 준비 중 0)
 TOTAL_LINKS = 14
 TOTAL_SOON = 0
@@ -143,6 +147,7 @@ def cards_data(page):
                     href: c.getAttribute('href'),
                     target: c.getAttribute('target'),
                     rel: c.getAttribute('rel'),
+                    aria: c.getAttribute('aria-label'),
                     soon: c.classList.contains('soon'),
                     badge: c.querySelector('.badge') ? c.querySelector('.badge').textContent : null,
                     disabled: c.getAttribute('aria-disabled'),
@@ -221,7 +226,12 @@ def check_group_data(data, label, light=True):
                 t.ok(c['imgOpacity'] == 1, f'{label}: 링크 카드 이미지 opacity 1 — {c["name"]} (실제 {c["imgOpacity"]})')
             if c['name'] in EXPECTED_URLS:
                 t.ok(c['tag'] == 'A' and c['href'] == EXPECTED_URLS[c['name']], f'{label}: href {c["name"]} → {EXPECTED_URLS[c["name"]]}')
-                t.ok(c['target'] == '_blank' and 'noopener' in (c['rel'] or '') and 'noreferrer' in (c['rel'] or ''), f'{label}: target/rel — {c["name"]}')
+                if c['name'] in NEW_TAB_NAMES:
+                    t.ok(c['target'] == '_blank' and 'noopener' in (c['rel'] or '') and 'noreferrer' in (c['rel'] or ''), f'{label}: 새 창 target/rel — {c["name"]}')
+                    t.ok('새 창에서 열기' in (c['aria'] or ''), f'{label}: 새 창 aria 안내 — {c["name"]}')
+                else:
+                    t.ok(c['target'] is None and c['rel'] is None, f'{label}: 같은 창 target 없음 — {c["name"]} (target={c["target"]!r}, rel={c["rel"]!r})')
+                    t.ok('새 창' not in (c['aria'] or ''), f'{label}: 같은 창 카드에 새 창 문구 없음 — {c["name"]}')
                 t.ok(c['desc'] == EXPECTED_DESCS[c['name']], f'{label}: desc — {c["name"]} = {EXPECTED_DESCS[c["name"]]}')
                 t.ok(c['arrow'] and c['badge'] is None and c['soon'] is False and c['disabled'] is None, f'{label}: 링크 카드(화살표·배지 없음) — {c["name"]}')
             else:
@@ -256,6 +266,11 @@ t.ok(apps_json['groups'][1]['apps'][3].get('status') is None and apps_json['grou
 t.ok(apps_json['groups'][1]['apps'][1].get('status') is None and apps_json['groups'][1]['apps'][1].get('url') == 'https://calendar.jin-an.kr', 'apps.json: 진안 달력은 열린 링크(calendar.jin-an.kr)')
 t.ok(apps_json['groups'][1]['apps'][0].get('status') is None and apps_json['groups'][1]['apps'][0].get('url') == 'https://bus.jin-an.kr', 'apps.json: 진안 버스는 열린 링크')
 t.ok(apps_json['groups'][1]['apps'][4].get('url') == 'https://pay.jin-an.kr' and apps_json['groups'][1]['apps'][-1]['name'] == '빠망아 도와줘!', 'apps.json: 빠망아 도와줘! pay.jin-an.kr (맨 마지막)')
+_all_apps = [a for g in apps_json['groups'] for a in [g['main']] + g['apps']]
+t.ok(sorted(a['name'] for a in _all_apps if a.get('newTab') is True) == sorted(NEW_TAB_NAMES),
+     f'apps.json: newTab true는 외부/별도 4개뿐 ({sorted(a["name"] for a in _all_apps if a.get("newTab") is True)})')
+t.ok(all(a.get('newTab') in (None, False) for a in _all_apps if a['name'] in SAME_TAB_NAMES),
+     f'apps.json: 내부 앱 10개는 newTab 없음 ({[a["name"] for a in _all_apps if a["name"] in SAME_TAB_NAMES and a.get("newTab") not in (None, False)]})')
 
 app_lines = [l for l in open(os.path.join(ROOT, 'apps.json'), encoding='utf-8').read().splitlines() if '"name"' in l]
 t.ok(len(app_lines) == 14, f'apps.json: 앱 1개 = 1줄 (메인 2 + 하위 12 = 14줄, 실제 {len(app_lines)})')
@@ -304,7 +319,7 @@ st, hdr, raw = fetch('/favicon.ico')
 t.ok(st == 200 and raw[:4] == b'\x00\x00\x01\x00' and int.from_bytes(raw[4:6], 'little') == 3, f'favicon.ico 200 ICO·3사이즈 ({len(raw)}B)')
 t.ok(sorted((raw[6 + 16 * i] or 256) for i in range(3)) == [16, 32, 48], 'favicon.ico 16/32/48 엔트리')
 st, hdr, raw = fetch('/sw.js')
-t.ok(st == 200 and b'haebollag-work-v13' in raw and b'haebollag-work-v12' not in raw and b'haebollag-work-v11' not in raw, 'sw.js 200 · 캐시 v13')
+t.ok(st == 200 and b'haebollag-work-v14' in raw and b'haebollag-work-v13' not in raw and b'haebollag-work-v12' not in raw, 'sw.js 200 · 캐시 v14')
 t.ok(all(s in raw.decode('utf-8') for s in ['/favicon.ico?v=2', '/favicon-16.png?v=2', '/favicon-32.png?v=2', '/apple-touch-icon.png?v=2', '/manifest.json?v=2']), 'sw.js SHELL에 파비콘·manifest ?v=2')
 for p in PAPER_IMGS + CLAY_IMGS + [LOGO_IMG]:
     t.ok(p in raw.decode('utf-8'), f'sw.js SHELL 캐시 목록에 {p}')
@@ -546,7 +561,7 @@ with sync_playwright() as pw:
     page = ctx.new_page(); attach(page)
     mod = json.loads(json.dumps(apps_json))
     mod['groups'][0]['apps'].append({"name": "새 앱 1줄", "desc": "새 앱 1줄 추가", "url": "https://new.example.kr", "icon": "🗓️", "tint": "teal"})
-    mod['groups'].append({"id": "extra", "title": "새 도메인.kr", "subtitle": "메인 카드 1줄 + 하위 1줄", "main": {"name": "새 메인 앱", "desc": "메인 카드 1줄", "url": "https://main.example.kr", "icon": "✨", "tint": "violet"}, "apps": [
+    mod['groups'].append({"id": "extra", "title": "새 도메인.kr", "subtitle": "메인 카드 1줄 + 하위 1줄", "main": {"name": "새 메인 앱", "desc": "메인 카드 1줄", "url": "https://main.example.kr", "icon": "✨", "tint": "violet", "newTab": True}, "apps": [
         {"name": "데이터만으로 생긴 앱", "desc": "코드 수정 0", "url": "https://job.example.kr", "icon": "🧩", "tint": "teal"}
     ]})
     mod['groups'].append({"id": "legacy", "title": "메인 없는 그룹", "apps": [
@@ -559,11 +574,46 @@ with sync_playwright() as pw:
     t.ok(page.locator('#app a.card[href="https://new.example.kr"]').count() == 1, '하위 앱 1줄 추가 → 카드 자동 생성')
     t.ok(page.locator('#app .group[data-group="extra"] .card.main').count() == 1, '새 그룹 메인 카드 1줄 → 강조 카드 자동 생성')
     t.ok(page.locator('#app a.card[href="https://job.example.kr"]').count() == 1, '새 그룹 하위 앱 1줄 → 카드 자동 생성')
+    t.ok(page.locator('#app a.card[href="https://new.example.kr"]').get_attribute('target') is None, 'newTab 없는 추가 앱 → 같은 창(target 없음)')
+    t.ok(page.locator('#app a.card[href="https://job.example.kr"]').get_attribute('target') is None, 'newTab 없는 새 그룹 하위 앱 → 같은 창')
+    t.ok(page.locator('#app a.card[href="https://main.example.kr"]').get_attribute('target') == '_blank' and 'noreferrer' in (page.locator('#app a.card[href="https://main.example.kr"]').get_attribute('rel') or ''), 'newTab: true 추가 앱 → 새 창')
     t.ok(page.locator('#app .group[data-group="legacy"] .card').count() == 1, '메인 없는 옛 형식 그룹도 렌더')
     new_icon = page.locator('#app a.card[href="https://new.example.kr"] .icon')
     t.ok(new_icon.inner_text().strip() == '🗓️' and new_icon.locator('img').count() == 0 and new_icon.get_attribute('class').find('has-img') < 0, 'img 없는 앱은 기존 이모지로 폴백')
     ov = overflow(page)
     t.ok(ov['docOver'] <= 0, f'1줄 추가 후 가로 넘침 0px (docOver={ov["docOver"]})')
+    ctx.close()
+
+    # ── S4b. 클릭: 내부 앱은 같은 탭 이동 · 외부/별도 서비스만 새 탭 ──
+    print('== S4b 클릭: 내부 앱 같은 탭 · 외부만 새 탭')
+    stub = '<!doctype html><html><head><meta charset=utf-8><title>STUB</title></head><body><h1>stub</h1></body></html>'
+    ctx = browser.new_context(viewport={'width': 390, 'height': 844}, color_scheme='light', service_workers='block')
+    def stub_route(nm):
+        return lambda r: r.fulfill(status=200, content_type='text/html; charset=utf-8', body=stub.replace('stub', nm))
+    for host, nm in [('stock.haebollag.com', 'stock'), ('pay.jin-an.kr', 'pay')]:
+        ctx.route(f'https://{host}/**', stub_route(nm))
+        ctx.route(f'https://{host}/', stub_route(nm))
+    p2 = ctx.new_page()
+    popups = []
+    p2.on('popup', lambda p: popups.append(p))
+    p2.goto(BASE + '/', wait_until='domcontentloaded'); wait_cards(p2)
+    p2.locator('#app a.card[href="https://stock.haebollag.com"]').click(no_wait_after=True)
+    try:
+        p2.wait_for_url('https://stock.haebollag.com/**', timeout=8000)
+        moved = p2.url.startswith('https://stock.haebollag.com/')
+    except Exception:
+        moved = False
+    p2.wait_for_timeout(150)
+    t.ok(moved, f'재고 관리 클릭 → 같은 탭 이동 ({p2.url})')
+    t.ok(len(popups) == 0 and len(ctx.pages) == 1, f'내부 앱 클릭 새 탭 0 (popups={len(popups)}, pages={len(ctx.pages)})')
+    p3 = ctx.new_page()
+    p3.goto(BASE + '/', wait_until='domcontentloaded'); wait_cards(p3)
+    with p3.expect_popup() as pi:
+        p3.locator('#app a.card[href="https://pay.jin-an.kr"]').click()
+    pop = pi.value
+    pop.wait_for_load_state('domcontentloaded')
+    t.ok(pop.url.startswith('https://pay.jin-an.kr/'), f'빠망아 도와줘! 클릭 → 새 탭 ({pop.url})')
+    t.ok(p3.url.rstrip('/') == BASE, f'빠망아 도와줘! 클릭 후 업무 포털 탭 유지 ({p3.url})')
     ctx.close()
 
     # ── S5. 오류 → 다시 시도

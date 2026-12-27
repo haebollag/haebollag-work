@@ -279,10 +279,14 @@ a.card:hover .arrow{opacity:1; color:var(--accent); background:var(--chip); tran
       card.setAttribute('aria-disabled', 'true');
       card.setAttribute('data-soon', 'true');
     } else {
+      // 우리 내부 앱(*.haebollag.com · *.jin-an.kr 중 자체 제작)은 같은 창 이동, 외부/별도 서비스(newTab: true)만 새 창
       card.href = a.url;
-      card.target = '_blank';
-      card.rel = 'noopener noreferrer';
-      card.setAttribute('aria-label', a.name + (a.desc ? ' — ' + a.desc : '') + ' (새 창에서 열기)');
+      var newTab = a.newTab === true;
+      if (newTab) {
+        card.target = '_blank';
+        card.rel = 'noopener noreferrer';
+      }
+      card.setAttribute('aria-label', a.name + (a.desc ? ' — ' + a.desc : '') + (newTab ? ' (새 창에서 열기)' : ''));
     }
 
     var imgSrc = (a && typeof a.img === 'string' && /^\/assets\/[A-Za-z0-9._-]+\.webp$/.test(a.img)) ? a.img : null;

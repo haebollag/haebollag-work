@@ -104,7 +104,7 @@ t.ok(all(s not in lh for s in ['href="/favicon-32.png"', 'href="/apple-touch-ico
 mfl = json.loads(get('/manifest.json')[2])
 t.ok([i['src'] for i in mfl.get('icons', [])] == ['/icon-192.png?v=2', '/icon-512.png?v=2', '/icon-maskable-512.png?v=2'], f"라이브 manifest 아이콘 ?v=2 ({[i.get('src') for i in mfl.get('icons', [])]})")
 swl = get('/sw.js')[2].decode('utf-8')
-t.ok('haebollag-work-v13' in swl and 'haebollag-work-v12' not in swl and 'haebollag-work-v11' not in swl and all(s in swl for s in ['/favicon.ico?v=2', '/favicon-16.png?v=2', '/favicon-32.png?v=2', '/apple-touch-icon.png?v=2']), '라이브 sw.js 캐시 v13 · SHELL 파비콘 ?v=2')
+t.ok('haebollag-work-v14' in swl and 'haebollag-work-v13' not in swl and 'haebollag-work-v12' not in swl and all(s in swl for s in ['/favicon.ico?v=2', '/favicon-16.png?v=2', '/favicon-32.png?v=2', '/apple-touch-icon.png?v=2']), '라이브 sw.js 캐시 v14 · SHELL 파비콘 ?v=2')
 # PWA 아이콘 실제 치수·maskable 12%+ 여백·원형 세이프 존 (새 사진 아이콘)
 from io import BytesIO
 from PIL import Image
@@ -216,12 +216,12 @@ with sync_playwright() as pw:
     # 인사 카드: 준비 중 딱지·배지 없이 hr.haebollag.com 라이브 링크
     hcard = page.locator('#app .group[data-group="haebollag"] a.card[href="https://hr.haebollag.com"]')
     t.ok(hcard.count() == 1 and 'soon' not in (hcard.get_attribute('class') or '') and hcard.locator('.badge').count() == 0, f'라이브 인사 카드 → https://hr.haebollag.com 링크·준비 중 딱지 없음 (count={hcard.count()})')
-    t.ok(hcard.locator('h3').inner_text() == '인사' and hcard.get_attribute('target') == '_blank', '라이브 인사 카드 이름·새 창 링크')
+    t.ok(hcard.locator('h3').inner_text() == '인사' and hcard.get_attribute('target') is None, '라이브 인사 카드 이름·같은 창 링크(target 없음)')
     t.ok(hcard.locator('.icon img').get_attribute('src') == '/assets/paper-hr.webp', '라이브 인사 카드 종이 크래프트 아이콘 paper-hr.webp')
     # 재무 카드: 준비 중 딱지·배지 없이 finance.haebollag.com 라이브 링크
     fcard = page.locator('#app .group[data-group="haebollag"] a.card[href="https://finance.haebollag.com"]')
     t.ok(fcard.count() == 1 and 'soon' not in (fcard.get_attribute('class') or '') and fcard.locator('.badge').count() == 0, f'라이브 재무 카드 → https://finance.haebollag.com 링크·준비 중 딱지 없음 (count={fcard.count()})')
-    t.ok(fcard.locator('h3').inner_text() == '재무' and fcard.get_attribute('target') == '_blank', '라이브 재무 카드 이름·새 창 링크')
+    t.ok(fcard.locator('h3').inner_text() == '재무' and fcard.get_attribute('target') is None, '라이브 재무 카드 이름·같은 창 링크(target 없음)')
     t.ok(page.locator('#app .group[data-group="haebollag"] a.card[href="https://finance.haebollag.com"]').count() == 1 and page.locator('#app .group[data-group="haebollag"] .subs .card').last.locator('h3').inner_text() == '인사', '라이브 haebollag 끝 카드 순서 재무 → 인사')
     t.ok(page.locator('#app .group[data-group="haebollag"] .card').count() == 8, f'라이브 haebollag 그룹 카드 1+7=8개 (실제 {page.locator("#app .group[data-group=\"haebollag\"] .card").count()})')
     t.ok(page.locator('#app .card.main[href="https://jin-an.kr"]').count() == 1, '라이브 진안 포털 메인 카드 → https://jin-an.kr 링크')
@@ -246,6 +246,18 @@ with sync_playwright() as pw:
     t.ok(page.locator('#app .group[data-group="jin-an"] .subs .card').last.locator('h3').inner_text() == '빠망아 도와줘!', '라이브 jin-an 마지막 카드 빠망아 도와줘!')
     hrefs = page.evaluate("() => [...document.querySelectorAll('#app a.card')].map(a => a.getAttribute('href'))")
     t.ok(hrefs == expected_links, '라이브 링크 href 목록 일치')
+    # 전 카드 target/rel 전수 검사: 외부/별도 서비스(newTab: true)만 새 창, 나머지(내부 앱)는 같은 창
+    tl = page.evaluate("() => [...document.querySelectorAll('#app a.card')].map(a => ({name: a.querySelector('h3').textContent, href: a.getAttribute('href'), target: a.getAttribute('target'), rel: a.getAttribute('rel'), aria: a.getAttribute('aria-label')}))")
+    want_new = sorted(a['name'] for a in ordered if a.get('newTab') is True)
+    t.ok(want_new == sorted(['내부결재', 'monday.com', 'Google 공유 드라이브', '빠망아 도와줘!']), f'라이브 apps.json newTab true 4개 ({want_new})')
+    t.ok(len(tl) == TOTAL_LINKS, f'라이브 링크 카드 {TOTAL_LINKS}개 전수 검사 ({len(tl)})')
+    for c in tl:
+        if c['name'] in want_new:
+            t.ok(c['target'] == '_blank' and 'noopener' in (c['rel'] or '') and 'noreferrer' in (c['rel'] or '') and '새 창에서 열기' in (c['aria'] or ''),
+                 f'라이브 새 창 카드 — {c["name"]} (target={c["target"]}, rel={c["rel"]})')
+        else:
+            t.ok(c['target'] is None and c['rel'] is None and '새 창' not in (c['aria'] or ''),
+                 f'라이브 같은 창 카드 — {c["name"]} (target={c["target"]}, rel={c["rel"]})')
     ov = page.evaluate("() => Math.max(document.documentElement.scrollWidth - document.documentElement.clientWidth, document.body.scrollWidth - document.documentElement.clientWidth)")
     t.ok(ov <= 0, f'라이브 390 가로 넘침 0px (실제 {ov})')
     cols = page.evaluate("() => [...document.querySelectorAll('#app .subs .grid')].map(g => getComputedStyle(g).gridTemplateColumns.split(' ').length)")
@@ -272,20 +284,11 @@ with sync_playwright() as pw:
     page.wait_for_timeout(300)
     page.screenshot(path=os.path.join(PREVIEW, 'live_work_finance_live.png'))
     page.locator('#app .group[data-group="haebollag"]').screenshot(path=os.path.join(PREVIEW, 'live_work_finance_live_mobile_full.png'))
-    # 인사 카드 라이브 링크 스크린샷 + 클릭 → hr.haebollag.com 새 창 오픈
+    # 인사 카드 라이브 링크 스크린샷
     page.locator('#app .group[data-group="haebollag"] a.card[href="https://hr.haebollag.com"]').scroll_into_view_if_needed()
     page.wait_for_timeout(300)
     page.screenshot(path=os.path.join(PREVIEW, 'live_work_hr_live.png'))
     print('  saved live_work_hr_live.png')
-    with page.expect_popup() as pop_info:
-        hcard.click()
-    hpage = pop_info.value
-    hpage.wait_for_load_state('domcontentloaded')
-    hpage.wait_for_timeout(600)
-    t.ok(hpage.url.startswith('https://hr.haebollag.com/'), f'인사 카드 클릭 → 새 창 {hpage.url}')
-    t.ok('해볼락 인사' in hpage.title(), f'인사 카드 클릭 → 새 창 title: {hpage.title()}')
-    t.ok(hpage.locator('h1').inner_text().strip() == '해볼락 인사', f'인사 카드 클릭 → 새 창 h1: {hpage.locator("h1").inner_text().strip()}')
-    hpage.close()
     page.locator('#app .group[data-group="jin-an"]').scroll_into_view_if_needed()
     page.wait_for_timeout(300)
     page.screenshot(path=os.path.join(PREVIEW, 'live_work_jinan_reordered.png'))
@@ -319,6 +322,36 @@ with sync_playwright() as pw:
     page.locator('#app .group[data-group="haebollag"]').screenshot(path=os.path.join(PREVIEW, 'live_work_finance_live_desktop.png'))
     page.screenshot(path=os.path.join(PREVIEW, 'live_work_all_live.png'), full_page=True)
     ctx.close()
+    # 라이브 클릭: 내부 앱은 같은 탭 이동 · 빠망아 도와줘!만 새 탭
+    print('  클릭 검증: 내부 앱 같은 탭 · 빠망아 도와줘! 새 탭')
+    ctx = browser.new_context(viewport={'width': 390, 'height': 844}, color_scheme='light', service_workers='block')
+    cp = ctx.new_page()
+    popups = []
+    cp.on('popup', lambda p: popups.append(p))
+    cp.goto(URL + '/', wait_until='domcontentloaded')
+    cp.wait_for_function("(n) => document.querySelectorAll('#app .card').length === n", arg=TOTAL_CARDS, timeout=15000)
+    cp.locator('#app .group[data-group="haebollag"] a.card[href="https://hr.haebollag.com"]').click(no_wait_after=True)
+    cp.wait_for_url('https://hr.haebollag.com/**', timeout=15000)
+    cp.wait_for_load_state('domcontentloaded')
+    cp.wait_for_timeout(400)
+    t.ok(cp.url.startswith('https://hr.haebollag.com/'), f'인사 카드 클릭 → 같은 탭 이동 {cp.url}')
+    t.ok(len(popups) == 0 and len(ctx.pages) == 1, f'내부 앱(인사) 클릭 새 탭 0 (popups={len(popups)}, pages={len(ctx.pages)})')
+    t.ok('해볼락 인사' in cp.title(), f'인사 카드 클릭 → 같은 탭 title: {cp.title()}')
+    t.ok(cp.locator('h1').inner_text().strip() == '해볼락 인사', f'인사 카드 클릭 → 같은 탭 h1: {cp.locator("h1").inner_text().strip()}')
+    cp.close()
+    cp2 = ctx.new_page()
+    cp2.goto(URL + '/', wait_until='domcontentloaded')
+    cp2.wait_for_function("(n) => document.querySelectorAll('#app .card').length === n", arg=TOTAL_CARDS, timeout=15000)
+    with cp2.expect_popup() as pi2:
+        cp2.locator('#app a.card[href="https://pay.jin-an.kr"]').click()
+    p2 = pi2.value
+    p2.wait_for_load_state('domcontentloaded')
+    p2.wait_for_timeout(1200)
+    t.ok('pay.jin-an.kr' in p2.url or 'ppamang' in p2.url, f'빠망아 도와줘! 클릭 → 새 탭 ({p2.url})')
+    t.ok(cp2.url.rstrip('/') == URL, f'빠망아 도와줘! 클릭 후 업무 포털 탭 유지 ({cp2.url})')
+    t.ok(len(ctx.pages) >= 3, f'빠망아 도와줘! 새 탭 열림 (pages={len(ctx.pages)})')
+    ctx.close()
+
     browser.close()
 
 t.ok(len(console_errors) == 0, f'라이브 콘솔 오류 0 (실제 {len(console_errors)}: {console_errors[:3]})')
