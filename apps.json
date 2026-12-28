@@ -6,7 +6,7 @@
       "subtitle": "해볼락 사내·홈페이지",
       "main": { "name": "해볼락 홈페이지", "desc": "조합 소개 · 로컬 앱", "url": "https://www.haebollag.com", "icon": "🏠", "tint": "sand", "img": "/assets/paper-homepage.webp" },
       "apps": [
-        { "name": "내부결재", "desc": "전자결재", "url": "https://approval.haebollag.com", "icon": "📑", "tint": "blue", "img": "/assets/paper-approval.webp", "newTab": true },
+        { "name": "내부결재", "desc": "전자결재", "url": "https://approval.haebollag.com", "icon": "📑", "tint": "blue", "img": "/assets/paper-approval.webp" },
         { "name": "재고 관리", "desc": "완제품·원자재·위탁·월말정산 · PWA", "url": "https://stock.haebollag.com", "icon": "📦", "tint": "green", "img": "/assets/paper-stock.webp" },
         { "name": "먼데이 메모장", "desc": "내 작업 메모장 · PWA", "url": "https://monday.haebollag.com", "icon": "📝", "tint": "amber", "img": "/assets/paper-monday-memo.webp" },
         { "name": "monday.com", "desc": "전체 보드·일정", "url": "https://haebollags-team.monday.com", "icon": "📊", "tint": "rose", "img": "/assets/paper-monday.webp", "newTab": true },

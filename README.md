@@ -9,7 +9,7 @@
 - `apps.json` — **앱 목록 데이터(단일 원본)**. **메인 도메인 그룹 2개(`haebollag.com` · `jin-an.kr`)** 로 나뉘고, 각 그룹은 `title`(도메인)·`subtitle`(부제)·`main`(그룹 맨 위 1줄 강조 카드)·`apps`(그 아래 연결선으로 이어진 하위 앱 배열)로 이뤄집니다. 새 하위 앱은 해당 그룹 `apps` 배열에 **한 줄(객체 1개)만 추가**하면 코드 수정 없이 카드가 생깁니다.
   - 앱 객체: `{ "name": "...", "desc": "...", "url": "https://...", "icon": "📝", "tint": "amber" }` (`tint`: amber·green·blue·rose·yellow·sand·teal·violet)
   - 준비 중 앱은 앱(또는 `main`)에 `"status": "soon"`(또는 `"soon": true` / `url` 생략) → 점선 카드 + `준비 중` 배지, 클릭 비활성. 그룹 전체가 준비 중이면 그룹에 `"state": "soon"`.
-  - `"newTab": true` 는 **새 창에서 열기**(`target="_blank" rel="noopener noreferrer"`) — 외부/별도 서비스만 붙입니다: `내부결재`(approval.haebollag.com→script.google.com 구글 로그인으로 넘어가는 별도 서비스)·`monday.com`·`Google 공유 드라이브`·`빠망아 도와줘!`. 필드가 없으면 **같은 창에서 이동**(우리 내부 앱: 해볼락 홈페이지·재고 관리·먼데이 메모장·재무·인사·진안 포털·진안 그룹 내부 앱 4개).
+  - `"newTab": true` 는 **새 창에서 열기**(`target="_blank" rel="noopener noreferrer"`) — 외부 서비스만 붙입니다: `monday.com`·`Google 공유 드라이브`·`빠망아 도와줘!`. 필드가 없으면 **같은 창에서 이동**(우리 내부 앱: 해볼락 홈페이지·내부결재·재고 관리·먼데이 메모장·재무·인사·진안 포털·진안 그룹 내부 앱 4개).
   - `main`이 없는 옛 형식 그룹(`apps`만 있는 그룹)도 그대로 렌더됩니다.
 - `manifest.json`, `sw.js` — PWA(설치 가능). 서비스워커는 **네트워크 우선**, 오프라인일 때만 캐시 사용(같은 출처 GET만).
 - `staticwebapp.config.json` — Azure Static Web Apps 설정(CSP `default-src 'self'`·`connect-src 'self'`, HSTS·nosniff·DENY, `index.html`·`apps.json`·`manifest.json` no-cache, `sw.js` no-store).
@@ -44,7 +44,7 @@
 ## 앱 추가하는 법
 1. `apps.json`에서 원하는 그룹의 `apps` 배열에 한 줄 추가:
    `{ "name": "진안 달력", "desc": "행사·축제 일정", "url": "https://calendar.jin-an.kr", "icon": "📅", "tint": "teal" },`
-2. 커밋 후 `main`에 푸시 → GitHub Actions가 Azure Static Web Apps로 자동 배포(1~2분).
+2. 커밋 후 `main`에 푸시 → GitHub Actions `Deploy to Cloudflare Pages`가 Cloudflare Pages로 자동 배포(1~2분).
 3. 준비 중 앱이 열리면 그 앱의 `"status": "soon"`을 지우고 `url`을 넣으면 끝(`main`인 진안 포털도 같은 방식).
 4. 새 도메인 그룹은 `groups` 배열에 `{ "id", "title"(도메인), "subtitle", "main": {…}, "apps": [ … ] }` 한 묶음을 추가.
 
@@ -55,7 +55,7 @@ cd test && LD_LIBRARY_PATH=/workspace/.local/sysroot/usr/lib/x86_64-linux-gnu py
 (검증 항목: 390×844 라이트/다크, 1280×800, 가로 넘침 0px, 콘솔/페이지 오류 0, 도메인 2그룹 메인 카드 → 하위 앱 위계·순서·링크 URL 정확성, 카드 14개(링크 14 · 준비 중 0) 전부 표시, manifest/아이콘, SW 등록·제어·오프라인, 설치 버튼, apps.json 1줄 추가 확장성, 오류→재시도)
 
 ## 배포
-GitHub `haebollag/haebollag-work` → Azure Static Web Apps `haebollag-work` → Squarespace DNS `work` CNAME → `https://work.haebollag.com`
+GitHub `haebollag/haebollag-work` → GitHub Actions `Deploy to Cloudflare Pages`(`.github/workflows/deploy-cloudflare-pages.yml`) → Cloudflare Pages `haebollag-work` → Cloudflare DNS `work` → Cloudflare Access → `https://work.haebollag.com`
 
 ## 배포 상태 (2026-12-25)
 - 라이브: https://work.haebollag.com (HTTPS 200, 인증서 CN=work.haebollag.com, GeoTrust TLS RSA CA G1, 2026-12-25~2027-06-25; http→301 https)
@@ -79,6 +79,7 @@ GitHub `haebollag/haebollag-work` → Azure Static Web Apps `haebollag-work` →
 - 같은 창 이동 전환(2026-12-27 12:25): 카드를 누르면 전부 새 창이 열리던 것을 **내부 앱은 같은 창 이동, 외부/별도 서비스만 새 창**으로 구분 — `apps.json`에 `내부결재`·`monday.com`·`Google 공유 드라이브`·`빠망아 도와줘!` 4개만 `"newTab": true`, 나머지 10개 카드(메인 2 포함)는 필드 없음=같은 창(재고 관리·먼데이 메모장·재무·인사·해볼락 홈페이지·진안 포털·진안 그룹 내부 앱 4개), `index.html`은 `newTab === true`일 때만 `target="_blank" rel="noopener noreferrer"`·aria에 `새 창에서 열기`, sw 캐시 **v13→v14** · feat `e99838a` · Actions `52050224039` 성공 · 로컬 **795 PASS / 0 FAIL** · 라이브 **179 PASS / 0 FAIL** · 라이브 카드 14개 target/rel 전수 검사 · 라이브 클릭: `인사` 같은 탭 이동(hr.haebollag.com·새 탭 0) · `빠망아 도와줘!` 새 탭(pay.jin-an.kr→ppamang.netlify.app·업무 포털 탭 유지) · 스크린샷 `preview/live_work_papercraft_mobile.png`, `preview/live_work_grouped_mobile.png`
 
 - 이름 변경(2026-12-28 07:18): jin-an 그룹 `apply` 카드 이름을 **`진안 구인·지원사업`**으로 바꿈(apps.json) · sw 캐시 **v14→v15** · feat `714bd3e` · Actions `52179315520` 성공 · 로컬 **795 PASS / 0 FAIL** · 라이브는 Cloudflare Access 로그인(302) 뒤라 바깥에서 `verify_live.py` 불가 → Azure 기본 주소 `https://brave-coast-047756e10.3.azurestaticapps.net`에서 배포본 확인 **23 PASS / 0 FAIL**(apps.json 이름·sw v15·카드 이름 320/390/430/1280 1줄·말줄임 없음·가로 넘침 0) · `verify_live.py`에 390 카드 이름 1줄 검사 추가 · 스크린샷 `preview/live_work_apply_renamed_mobile.png`, `preview/live_work_apply_renamed_desktop.png`
+- 내부결재 새 창 해제(2026-12-29): `apps.json`에서 `내부결재`(approval.haebollag.com) 카드의 `"newTab": true` 제거 → 같은 창 이동 · 새 창 유지 3개(`monday.com`·`Google 공유 드라이브`·`빠망아 도와줘!`) · sw 캐시 **v15→v16**
 
 ## 로컬 검증 결과
 - `test/run.log` → 795 PASS / 0 FAIL

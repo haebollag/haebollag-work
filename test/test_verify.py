@@ -77,9 +77,9 @@ CLAY_IMGS = [v for k, v in EXPECTED_IMGS.items() if '/clay-' in v]
 EXPECTED_LINKS = {'해볼락 홈페이지', '내부결재', '재고 관리', '먼데이 메모장', 'monday.com',
                   'Google 공유 드라이브', '재무', '인사', '진안 포털', '진안 버스', '빠망아 도와줘!', '진안 달력',
                   '진안 구인·지원사업', '진안 현안 따라가기'}
-# 같은 창(기본, target 없음) vs 새 창(newTab: true) — 외부/별도 서비스만 새 창
-# 내부결재는 approval.haebollag.com → 302 → script.google.com(Google Apps Script·구글 로그인)라 별도 서비스로 분류
-NEW_TAB_NAMES = {'내부결재', 'monday.com', 'Google 공유 드라이브', '빠망아 도와줘!'}
+# 같은 창(기본, target 없음) vs 새 창(newTab: true) — 외부 서비스만 새 창
+# 내부결재도 2026-12-29 PWA(approval.haebollag.com)로 재제작돼 우리 앱이 됐으므로 같은 창 이동
+NEW_TAB_NAMES = {'monday.com', 'Google 공유 드라이브', '빠망아 도와줘!'}
 SAME_TAB_NAMES = EXPECTED_LINKS - NEW_TAB_NAMES
 TOTAL_CARDS = 14   # (메인 2 + 하위 7+5, 준비 중 0)
 TOTAL_LINKS = 14
@@ -268,9 +268,9 @@ t.ok(apps_json['groups'][1]['apps'][0].get('status') is None and apps_json['grou
 t.ok(apps_json['groups'][1]['apps'][4].get('url') == 'https://pay.jin-an.kr' and apps_json['groups'][1]['apps'][-1]['name'] == '빠망아 도와줘!', 'apps.json: 빠망아 도와줘! pay.jin-an.kr (맨 마지막)')
 _all_apps = [a for g in apps_json['groups'] for a in [g['main']] + g['apps']]
 t.ok(sorted(a['name'] for a in _all_apps if a.get('newTab') is True) == sorted(NEW_TAB_NAMES),
-     f'apps.json: newTab true는 외부/별도 4개뿐 ({sorted(a["name"] for a in _all_apps if a.get("newTab") is True)})')
+     f'apps.json: newTab true는 외부 3개뿐 ({sorted(a["name"] for a in _all_apps if a.get("newTab") is True)})')
 t.ok(all(a.get('newTab') in (None, False) for a in _all_apps if a['name'] in SAME_TAB_NAMES),
-     f'apps.json: 내부 앱 10개는 newTab 없음 ({[a["name"] for a in _all_apps if a["name"] in SAME_TAB_NAMES and a.get("newTab") not in (None, False)]})')
+     f'apps.json: 내부 앱 11개는 newTab 없음 ({[a["name"] for a in _all_apps if a["name"] in SAME_TAB_NAMES and a.get("newTab") not in (None, False)]})')
 
 app_lines = [l for l in open(os.path.join(ROOT, 'apps.json'), encoding='utf-8').read().splitlines() if '"name"' in l]
 t.ok(len(app_lines) == 14, f'apps.json: 앱 1개 = 1줄 (메인 2 + 하위 12 = 14줄, 실제 {len(app_lines)})')
@@ -319,7 +319,7 @@ st, hdr, raw = fetch('/favicon.ico')
 t.ok(st == 200 and raw[:4] == b'\x00\x00\x01\x00' and int.from_bytes(raw[4:6], 'little') == 3, f'favicon.ico 200 ICO·3사이즈 ({len(raw)}B)')
 t.ok(sorted((raw[6 + 16 * i] or 256) for i in range(3)) == [16, 32, 48], 'favicon.ico 16/32/48 엔트리')
 st, hdr, raw = fetch('/sw.js')
-t.ok(st == 200 and b'haebollag-work-v15' in raw and b'haebollag-work-v14' not in raw and b'haebollag-work-v13' not in raw, 'sw.js 200 · 캐시 v15')
+t.ok(st == 200 and b'haebollag-work-v16' in raw and b'haebollag-work-v15' not in raw and b'haebollag-work-v14' not in raw, 'sw.js 200 · 캐시 v16')
 t.ok(all(s in raw.decode('utf-8') for s in ['/favicon.ico?v=2', '/favicon-16.png?v=2', '/favicon-32.png?v=2', '/apple-touch-icon.png?v=2', '/manifest.json?v=2']), 'sw.js SHELL에 파비콘·manifest ?v=2')
 for p in PAPER_IMGS + CLAY_IMGS + [LOGO_IMG]:
     t.ok(p in raw.decode('utf-8'), f'sw.js SHELL 캐시 목록에 {p}')

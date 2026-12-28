@@ -104,7 +104,7 @@ t.ok(all(s not in lh for s in ['href="/favicon-32.png"', 'href="/apple-touch-ico
 mfl = json.loads(get('/manifest.json')[2])
 t.ok([i['src'] for i in mfl.get('icons', [])] == ['/icon-192.png?v=2', '/icon-512.png?v=2', '/icon-maskable-512.png?v=2'], f"라이브 manifest 아이콘 ?v=2 ({[i.get('src') for i in mfl.get('icons', [])]})")
 swl = get('/sw.js')[2].decode('utf-8')
-t.ok('haebollag-work-v15' in swl and 'haebollag-work-v14' not in swl and 'haebollag-work-v13' not in swl and all(s in swl for s in ['/favicon.ico?v=2', '/favicon-16.png?v=2', '/favicon-32.png?v=2', '/apple-touch-icon.png?v=2']), '라이브 sw.js 캐시 v15 · SHELL 파비콘 ?v=2')
+t.ok('haebollag-work-v16' in swl and 'haebollag-work-v15' not in swl and 'haebollag-work-v14' not in swl and all(s in swl for s in ['/favicon.ico?v=2', '/favicon-16.png?v=2', '/favicon-32.png?v=2', '/apple-touch-icon.png?v=2']), '라이브 sw.js 캐시 v16 · SHELL 파비콘 ?v=2')
 # PWA 아이콘 실제 치수·maskable 12%+ 여백·원형 세이프 존 (새 사진 아이콘)
 from io import BytesIO
 from PIL import Image
@@ -252,10 +252,10 @@ with sync_playwright() as pw:
     t.ok(page.locator('#app .group[data-group="jin-an"] .subs .card').last.locator('h3').inner_text() == '빠망아 도와줘!', '라이브 jin-an 마지막 카드 빠망아 도와줘!')
     hrefs = page.evaluate("() => [...document.querySelectorAll('#app a.card')].map(a => a.getAttribute('href'))")
     t.ok(hrefs == expected_links, '라이브 링크 href 목록 일치')
-    # 전 카드 target/rel 전수 검사: 외부/별도 서비스(newTab: true)만 새 창, 나머지(내부 앱)는 같은 창
+    # 전 카드 target/rel 전수 검사: 외부 서비스(newTab: true)만 새 창, 나머지(내부 앱)는 같은 창
     tl = page.evaluate("() => [...document.querySelectorAll('#app a.card')].map(a => ({name: a.querySelector('h3').textContent, href: a.getAttribute('href'), target: a.getAttribute('target'), rel: a.getAttribute('rel'), aria: a.getAttribute('aria-label')}))")
     want_new = sorted(a['name'] for a in ordered if a.get('newTab') is True)
-    t.ok(want_new == sorted(['내부결재', 'monday.com', 'Google 공유 드라이브', '빠망아 도와줘!']), f'라이브 apps.json newTab true 4개 ({want_new})')
+    t.ok(want_new == sorted(['monday.com', 'Google 공유 드라이브', '빠망아 도와줘!']), f'라이브 apps.json newTab true 3개 ({want_new})')
     t.ok(len(tl) == TOTAL_LINKS, f'라이브 링크 카드 {TOTAL_LINKS}개 전수 검사 ({len(tl)})')
     for c in tl:
         if c['name'] in want_new:
